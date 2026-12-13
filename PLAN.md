@@ -1,0 +1,135 @@
+# Portfolio 4: plan
+
+Living plan for the new bilalminhas.com. Update it as decisions change.
+
+## 1. Goals and constraints
+
+| | Decision |
+|---|---|
+| Target roles | Software Engineer, AI Engineer |
+| Main audience | Recruiters (60-second skim), then engineers who dig deeper |
+| Feel | Relaxing, clean, minimalist |
+| Running cost | **£0.** No paid APIs, no server-side LLM, nothing anyone can abuse to run up a bill |
+| Time | About 3 hours a week. Not urgent, but a working site soon |
+| Professional work | Words only: no screenshots, diagrams or code from Novuna or Wren |
+| Privacy | No phone number on the site. Email link only |
+| Domain | bilalminhas.com (currently hosted outside Vercel, see §8) |
+
+**Main idea:** the site should show the skills simply by existing. It runs AI **in the visitor's browser**: free, private, impossible to abuse, and unusual enough that an AI-engineering interviewer will ask about it.
+
+## 2. Two modes, one source of content
+
+```
+                 content/  (typed TypeScript: profile, jobs, projects, skills)
+                     │
+      ┌──────────────┼───────────────────┐
+      ▼              ▼                   ▼
+  Regular mode    Gallery mode       Ask (in-browser AI)
+  (default, /)    (/gallery, 3D,     embeddings index built at
+  fast, SEO,      lazy-loaded)       deploy time; the query is
+  accessible                         embedded on the visitor's device
+      └──────────── shared "Ask" bar ◄───┘
+```
+
+- **Regular mode** is the default: static pages, very fast, perfect Lighthouse, works without JavaScript.
+- **Gallery mode** is an opt-in "Enter the gallery" link. It loads separately, so regular mode never pays for three.js.
+- Every project, job and skill is written once in `content/` and feeds both modes, the Ask index and the OG images.
+
+## 3. Ask: AI that costs nothing
+
+**v1 (phase 2): semantic search with citations, all on the device.**
+
+```
+ build time (CI)                              visitor's browser
+ ───────────────                              ─────────────────
+ content/ ──► split into chunks               question
+   ──► embed with a small open model              │
+       (e.g. all-MiniLM-L6-v2, ~23 MB,           ▼
+        quantised)                         same model via transformers.js
+   ──► public/ask-index.json (vectors)    (downloaded only on first use,
+                                            then cached by the browser)
+                                                 │ cosine similarity
+                                                 ▼
+                                    top answers, each with a link to its
+                                    source section ("from: Kart Racer 3")
+                                    + intent → action (open project,
+                                      fly to exhibit in gallery mode)
+```
+
+- No server, no API key, no bill, nothing to rate-limit.
+- **Evals in CI:** a labelled set of about 40 recruiter-style questions ("has he used AWS?", "any React Native?") with the section each should find. GitHub Actions reports hit@1 and hit@3 and fails the build if they drop. This is what makes it AI engineering rather than a demo.
+- **"How this site works" page:** the architecture, model size, eval scores from the latest CI run, and "this answer was computed on your device in N ms".
+
+**v2 (later, needs a decision first, see §7):** an opt-in local LLM (WebGPU, a small model of about 0.5–1.5 GB) that writes a short answer from the retrieved chunks. It's still free and on-device, but the download is heavy, so it's never the default.
+
+## 4. Gallery mode (3D)
+
+A calm, bright gallery: soft off-white walls, one accent colour, gentle ambient light, slow camera moves, no music by default. Like Kart Racer 3, **every model is generated in code**, so there are no asset files and the bundle stays small.
+
+```
+                 ┌───────────────────┐
+                 │   AI ROOM         │  Ask kiosk + "how this site works"
+                 └─────────┬─────────┘
+ ┌──────────────┐    ┌─────┴─────┐    ┌──────────────────┐
+ │ WORK         │────│   LOBBY   │────│ PROJECTS          │
+ │ Novuna: MyNPF│    │ name, role│    │ Kart Racer 3      │
+ │ Novuna: event│    │ 3 doors   │    │ Bin Day           │
+ │  -driven     │    └───────────┘    │ PostGameClarity   │
+ │ Wren: 3D/VR  │                     │ TwoWay            │
+ └──────────────┘                     └──────────────────┘
+```
+
+- **Navigation:** click or tap an exhibit and the camera glides to it. On a phone, swipe to move between exhibits. Free walking (WASD) is optional and comes later.
+- **Projects** are framed "screens" showing a looping capture of the live app, with a plaque giving the summary, stack, impact and a link.
+- **Professional work (words only)** is shown as abstract sculptures generated from the story rather than screenshots: for example, the polling-to-EventBridge migration as particles that stop piling up once a queue appears. Each sits beside a plaque with the CV wording.
+- The **Ask bar** works here too, and "show me your AWS work" glides the camera to that exhibit.
+- **Fallback:** with no WebGL, reduced motion or a low-end phone, the gallery offers regular mode instead.
+
+## 5. Content inventory (first drafts)
+
+| Piece | One-liner | Stack highlights | Live |
+|---|---|---|---|
+| **Kart Racer 3** | Mobile-first 3D kart racer, ~170 KB gzipped, everything generated in code | three.js, deterministic 60 Hz sim, replays, 83 Vitest tests, Playwright on emulated phones, Vercel Functions + Neon leaderboard | kart-racer-3.vercel.app |
+| **Bin Day** | Texts UK households the night before bin day; live with real users across 11 councils | Next.js, Supabase (RLS), Python worker, GitHub Actions sync, accuracy watchdogs, **Gemini AI issue triage** | binday.org |
+| **PostGameClarity** | Garmin football analytics, local-first, with an AI coach brief | Next.js 16, IndexedDB, .fit parsing, ACWR/TRIMP, encrypted cookie sync | post-game-clarity-alpha.vercel.app |
+| **TwoWay** | Ranks meetup cities by combined flights + hotel for people in different countries | Next.js 16 cache components, SerpApi live fares with a 12 h shared cache, free-tier quota guardrails | long-distance-trip-planner.vercel.app |
+| AI Print Shop (?) | AI print-on-demand store | Next.js, OpenAI, Stripe, Printify, Neon | ai-print-shop.com (to confirm) |
+| **Novuna: MyNPF app** | React Native / Expo app for 550k users, migrated from Java/Angular | RN, Expo, a11y in CI, 14 zero-downtime releases | words only |
+| **Novuna: lending platform** | Polling to EventBridge/SQS: 40% less DB load, no lost applications | AWS, Node microservices, GDPR retention, SME on 100+ incidents | words only |
+| **Wren Kitchens** | 3D/VR kitchen planner; WebSocket sync between web and Unity | C#, Unity, TypeScript, React | words only |
+
+## 6. Phases (about 3 h a week; Claude Code does most of the typing)
+
+| Phase | What ships | Rough time |
+|---|---|---|
+| **0. Planning** (this session) | This plan; project READMEs updated | done |
+| **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel; bilalminhas.com switched over | 2–3 weeks |
+| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | 2–3 weeks |
+| **3. Gallery v1** | R3F gallery, 3 rooms, click-to-travel, plaques, Ask drives the camera, fallbacks | 3–4 weeks |
+| **4. Polish** | OG images, analytics (free tier, privacy-friendly), Lighthouse gate in CI, case-study pages | 1–2 weeks |
+| **Later** (decide first, §7) | Local LLM answers, abstract work sculptures, arcade cabinet, free walking, a dedicated AI project | — |
+
+Stack: Next.js (App Router, static export where possible), TypeScript, CSS Modules or Tailwind (to decide), React Three Fiber + drei for the gallery, transformers.js for Ask, Vitest + Playwright, GitHub Actions, Vercel Hobby (free).
+
+## 7. Deferred: expensive in time or tokens, to discuss before building
+
+1. **Local LLM answers (Ask v2).** Is a 0.5–1.5 GB optional download acceptable? Which devices must it work on?
+2. **Abstract sculptures for work exhibits.** These are the most design-heavy part. Plain plaques could do first.
+3. **Arcade cabinet that plays Kart Racer 3 in the gallery.** An iframe on a 3D screen is fiddly with input and on phones.
+4. **Free-walk controls.** Phones make this hard. Is click-to-travel enough?
+5. **A dedicated AI project.** Since the CV has little AI work, the best candidate is **extending Bin Day**: an LLM extraction agent that reads council web pages and PDFs to add councils the scraper library can't handle. It would use structured output and validation against the existing watchdogs, plus an eval set of known schedules, all on Gemini's free tier. It's a real product with real users, so it makes a strong interview story. Alternatives: an in-browser AI coach for PostGameClarity, or an eval harness for Bin Day's Gemini triage.
+6. **Blog / write-ups.** One short write-up per project (decisions and trade-offs) helps engineers but costs writing time.
+
+## 8. Open questions
+
+- **Domain:** bilalminhas.com isn't in your Vercel account (only binday.org and ai-print-shop.com are). Which registrar is it with, and is it currently on GitHub Pages or Netlify? You'll need to change its DNS records to point at Vercel when phase 1 ships.
+- **AI Print Shop:** is it still live and worth showing?
+- **Links:** LinkedIn URL? Which email to show?
+- **CV PDF:** offer a download? It would need a copy without the phone number.
+- **Styling:** CSS Modules (like TwoWay) or Tailwind (like PostGameClarity)?
+
+## 9. Things found while reviewing the repos
+
+- **PostGameClarity: weak cookie key fallback.** `src/lib/garmin/auth.ts` derives the AES key from `APP_SESSION_SECRET`, and otherwise falls back to `VERCEL_PROJECT_ID`, the production URL or a constant. Those are guessable, so the "encrypted" Garmin key isn't really protected unless `APP_SESSION_SECRET` is set. Fix: set the secret on Vercel and make the code refuse to run in production without it. Worth fixing before an interviewer reads it.
+- **Phone number and partner's name in public repos.** Bin Day's `docs/SPEC.md` and `CLAUDE.md` contain your phone number. The README copy has been removed, but it remains in git history. TwoWay names your partner in its code defaults and `SPEC.md`.
+- **TwoWay's `SPEC.md`** had unresolved merge-conflict markers (fixed).
