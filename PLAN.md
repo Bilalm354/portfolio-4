@@ -9,7 +9,7 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 | Target roles | Software Engineer, AI Engineer |
 | Main audience | Recruiters (60-second skim), then engineers who dig deeper |
 | Feel | Clean, minimalist, crisp. Light mode: white with navy text and accents. Dark mode: navy with white text and accents (December 2026) |
-| Message | Ships new things fast, fixes what breaks, uses AI, works closely with people, keeps customers happy (hero rewritten December 2026) |
+| Message | Software & AI engineer: precise, effective, measured; AI used where it measurably helps (hero rewritten December 2026) |
 | Running cost | **£0.** No paid APIs, no server-side LLM, nothing anyone can abuse to run up a bill |
 | Time | About 3 hours a week. Not urgent, but a working site soon |
 | Professional work | Words only: no screenshots, diagrams or code from Novuna or Wren |
@@ -143,7 +143,7 @@ Stack: Next.js (App Router, static export where possible), TypeScript, CSS Modul
 
 Decisions made without you, which you can overturn:
 
-- **Hero headline:** "I ship new things fast, fix what breaks, and use AI to keep customers happy." The intro now mentions short feedback loops and working closely with people. Edit `src/content/profile.ts` to change it.
+- **Hero headline and role:** "I build precise, effective software, with AI where it measurably helps.", under the role "Software & AI Engineer". The intro mentions working with product and support teams and measuring what matters. Edit `src/content/profile.ts` to change it.
 - **Colours:** light mode is white `#ffffff` with navy ink `#0d1b3e` and a navy accent `#1a3470`. Dark mode is navy `#0b1733` with white text and white primary buttons. The 3D gallery is always light, with the navy accent. Tokens are at the top of `src/app/globals.css`.
 - **The gallery's nav link is hidden below 392 px wide** so the nav fits. The hero still links to it.
 - **Gallery screenshots** are committed WebPs from `npm run gallery:shots`. The script swaps the second TwoWay traveller's name for "Sam" and removes phone numbers. Re-run it when a project's look changes, and check the images before committing.
@@ -153,8 +153,8 @@ Next tasks, roughly in priority order:
 1. **Try the gallery on real phones** (iOS Safari, a mid-range Android). Check that swipes, taps and frame rate feel right. Headless tests used software WebGL only.
 2. **Lighthouse on `/gallery` and `/`**, then add the Lighthouse gate in CI (phase 4).
 3. **The nav still overflows by about 7 px at 320 px wide** (very old phones). Possible fixes: a smaller name, or a menu button.
-4. **The "about" text** still says "I care about the boring parts that make software trustworthy". It's fine, but you may want it to echo the new message (speed, collaboration, customers).
-5. **Ask evals** dropped slightly with the new headline (hit@1 85% → 82%, hit@3 still 94%). They are above the thresholds. Consider adding eval questions about speed, collaboration and customers in `src/lib/ask/evals.ts`.
+4. **The "about" text** still says "I care about the boring parts that make software trustworthy". It fits the new message, but you may want to mention AI engineering there too.
+5. **Ask evals** are at 85% right answer first and 94% in the top 3. Consider adding eval questions about AI engineering and measurement in `src/lib/ask/evals.ts`.
 6. **Phase 4 polish:** OG images per project, privacy-friendly analytics, case-study write-ups.
 
 Decisions still open (yours to make):
