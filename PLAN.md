@@ -64,26 +64,28 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 
 ## 4. Gallery mode (3D)
 
-A calm, bright gallery: soft off-white walls, one accent colour, gentle ambient light, slow camera moves, no music by default. Like Kart Racer 3, **every model is generated in code**, so there are no asset files and the bundle stays small.
+**Agreed design for v1 (phase 3, decided December 2026):**
+
+| | Decision |
+|---|---|
+| Space | **One long hall** with three zones: Projects, Work, and an AI kiosk at the far end. More rooms can come later |
+| Library | **React Three Fiber + drei**, loaded only on `/gallery`, so regular mode never downloads three.js |
+| Project screens | **One static WebP screenshot per project**, captured from the live site by a script (`npm run gallery:shots`) and committed to `public/gallery/` |
+| Work exhibits | **Plain plinths** with a small generated shape and a **plaque** with the CV wording. Words only. The abstract sculptures stay deferred (§7) |
+| Navigation | **Click or tap** an exhibit and the camera glides to it. **Prev/next** buttons, the arrow keys and swipe step through a fixed tour. No free walking |
+| Ask | The same Ask component as an overlay. Each result has a **"Show me"** button that glides the camera to its exhibit |
+| Fallback | No WebGL: a card linking to the regular site. Reduced motion or a small or low-end device: a calm notice with **"Regular site"** and **"Try anyway"** |
+| Entry | "Gallery" in the nav, plus a quiet text link under the hero buttons |
+| Look | Light only: soft off-white walls, pale wood floor, **slate-blue** accent (`#3b5b85`) on frames and plaques, gentle ambient light, slow camera moves |
 
 ```
-                 ┌───────────────────┐
-                 │   AI ROOM         │  Ask kiosk + "how this site works"
-                 └─────────┬─────────┘
- ┌──────────────┐    ┌─────┴─────┐    ┌──────────────────┐
- │ WORK         │────│   LOBBY   │────│ PROJECTS          │
- │ Novuna: MyNPF│    │ name, role│    │ Kart Racer 3      │
- │ Novuna: event│    │ 3 doors   │    │ Bin Day           │
- │  -driven     │    └───────────┘    │ PostGameClarity   │
- │ Wren: 3D/VR  │                     │ TwoWay            │
- └──────────────┘                     └──────────────────┘
+  entrance ─► [ Projects: Kart Racer 3 · Bin Day · PostGameClarity · TwoWay ]
+           ─► [ Work: Novuna MyNPF · Novuna lending · Wren ] ─► [ AI kiosk ]
 ```
 
-- **Navigation:** click or tap an exhibit and the camera glides to it. On a phone, swipe to move between exhibits. Free walking (WASD) is optional and comes later.
-- **Projects** are framed "screens" showing a looping capture of the live app, with a plaque giving the summary, stack, impact and a link.
-- **Professional work (words only)** is shown as abstract sculptures generated from the story rather than screenshots: for example, the polling-to-EventBridge migration as particles that stop piling up once a queue appears. Each sits beside a plaque with the CV wording.
-- The **Ask bar** works here too, and "show me your AWS work" glides the camera to that exhibit.
-- **Fallback:** with no WebGL, reduced motion or a low-end phone, the gallery offers regular mode instead.
+Exhibits are generated from `src/content/` (projects, experience), so the hall, the plaques and the Ask "Show me" targets never drift from the regular site. Each exhibit has an id that matches an Ask source slug.
+
+**Build steps:** (1) route, lazy loading and fallback; (2) the hall and the camera tour; (3) project screens and plaques; (4) work plinths; (5) Ask overlay with "Show me"; (6) entry links, tests and polish.
 
 ## 5. Content inventory (first drafts)
 
@@ -105,11 +107,11 @@ A calm, bright gallery: soft off-white walls, one accent colour, gentle ambient 
 | **0. Planning** (this session) | This plan; project READMEs updated | done |
 | **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel | **done** (domain switch pending) |
 | **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (85% right answer first, 94% in top 3) |
-| **3. Gallery v1** | R3F gallery, 3 rooms, click-to-travel, plaques, Ask drives the camera, fallbacks | 3–4 weeks |
+| **3. Gallery v1** | R3F gallery, one hall, click-to-travel, plaques, Ask drives the camera, fallbacks (design in §4) | **in progress** |
 | **4. Polish** | OG images, analytics (free tier, privacy-friendly), Lighthouse gate in CI, case-study pages | 1–2 weeks |
 | **Later** (decide first, §7) | Local LLM answers, abstract work sculptures, arcade cabinet, free walking, a dedicated AI project | — |
 
-Stack: Next.js (App Router, static export where possible), TypeScript, CSS Modules or Tailwind (to decide), React Three Fiber + drei for the gallery, transformers.js for Ask, Vitest + Playwright, GitHub Actions, Vercel Hobby (free).
+Stack: Next.js (App Router, static export where possible), TypeScript, CSS Modules, React Three Fiber + drei for the gallery, transformers.js for Ask, Vitest + Playwright, GitHub Actions, Vercel Hobby (free).
 
 ## 7. Deferred: expensive in time or tokens, to discuss before building
 

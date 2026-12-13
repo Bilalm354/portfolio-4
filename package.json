@@ -9,20 +9,26 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "ask": "tsx scripts/build-ask.ts"
+    "ask": "tsx scripts/build-ask.ts",
+    "gallery:shots": "node scripts/gallery-shots.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"

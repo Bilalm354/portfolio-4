@@ -19,6 +19,13 @@ const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** Ids of a role's passages start with this. The gallery uses it to find the matching exhibit. */
+export const roleDocPrefix = (role: { company: string; title: string }) =>
+  `role-${slugify(role.company)}-${slugify(role.title)}-`;
+
+/** Ids of a project's passages start with this. */
+export const projectDocPrefix = (slug: string) => `project-${slug}-`;
+
 /** Splits the site's content into short passages for retrieval. */
 export function buildDocs(): AskDoc[] {
   const docs: AskDoc[] = [];
@@ -43,10 +50,10 @@ export function buildDocs(): AskDoc[] {
   });
 
   for (const role of experience) {
-    const roleId = `role-${slugify(role.company)}-${slugify(role.title)}`;
+    const roleId = roleDocPrefix(role);
     role.points.forEach((point, i) =>
       docs.push({
-        id: `${roleId}-${i}`,
+        id: `${roleId}${i}`,
         source: role.company,
         title: `${role.title} · ${role.product} (${role.period})`,
         text: point,
@@ -56,7 +63,7 @@ export function buildDocs(): AskDoc[] {
   }
 
   for (const project of projects) {
-    const base = `project-${project.slug}`;
+    const base = projectDocPrefix(project.slug).slice(0, -1);
     const href = `/projects/${project.slug}`;
     docs.push({ id: `${base}-summary`, source: project.name, title: project.tagline, text: project.summary, href });
     docs.push({
