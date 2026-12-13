@@ -4,13 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run ask && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ask": "tsx scripts/build-ask.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -21,6 +23,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

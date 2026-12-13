@@ -12,4 +12,9 @@ export const profile = {
     "I started in mechanical engineering, taught myself web development, and moved into software at Wren Kitchens, working on a 3D and VR kitchen planner. Since 2022 I have been at Novuna Personal Finance, growing from UI developer to the engineer people call when production breaks.",
     "I care about the boring parts that make software trustworthy: tests that encode what “good” means, releases that don't need heroics, and documentation that the support team actually reads.",
   ],
+  education: [
+    "MSc Engineering, Technology and Business Management, University of Leeds (2019)",
+    "BEng Mechanical Engineering, University of Sheffield (2018)",
+    "AWS Certified Cloud Practitioner (2022)",
+  ],
 } as const;

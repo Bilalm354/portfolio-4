@@ -58,7 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="container footer-inner">
             <p>© {profile.name}</p>
             <p className="muted">
-              Built with Next.js and Claude Code.{" "}
+              <Link href="/how-it-works">How this site works</Link> ·{" "}
               <a href="https://github.com/bilalm354/portfolio-4">Source</a>
             </p>
           </div>

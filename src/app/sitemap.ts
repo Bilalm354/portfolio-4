@@ -5,6 +5,7 @@ import { projects } from "@/content/projects";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: profile.siteUrl, priority: 1 },
+    { url: `${profile.siteUrl}/how-it-works`, priority: 0.5 },
     ...projects.map((project) => ({
       url: `${profile.siteUrl}/projects/${project.slug}`,
       priority: 0.8,

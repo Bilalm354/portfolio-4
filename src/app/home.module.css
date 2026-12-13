@@ -175,3 +175,13 @@
 .contact h2 {
   font-size: 2rem;
 }
+
+.education {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}

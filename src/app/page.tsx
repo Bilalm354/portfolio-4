@@ -3,6 +3,7 @@ import { experience } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
 import { skills } from "@/content/skills";
+import Ask from "@/components/Ask";
 import styles from "./home.module.css";
 
 export default function Home() {
@@ -24,6 +25,10 @@ export default function Home() {
             GitHub
           </a>
         </div>
+      </section>
+
+      <section className={`container ${styles.section}`} aria-label="Ask about my work">
+        <Ask />
       </section>
 
       <section id="projects" className={`container ${styles.section}`} aria-labelledby="projects-title">
@@ -76,7 +81,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className={`container ${styles.section}`} aria-labelledby="about-title">
+      <section id="about" className={`container ${styles.section}`} aria-labelledby="about-title">
         <div className={styles.sectionHead}>
           <h2 id="about-title">About</h2>
         </div>
@@ -85,6 +90,11 @@ export default function Home() {
             {profile.about.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
+            <ul className={styles.education}>
+              {profile.education.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
           </div>
           <dl className={styles.skills}>
             {skills.map((group) => (

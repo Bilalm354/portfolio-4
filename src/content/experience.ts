@@ -19,7 +19,7 @@ export const experience: Role[] = [
     product: "Personal lending platform",
     period: "Jun 2024 – Jan 2026",
     points: [
-      "Moved loan processing from polling to an event-driven design on AWS EventBridge and SQS: over 40% less database load, and no lost applications during downstream outages.",
+      "Moved loan processing from polling to an event-driven design on AWS EventBridge and SQS queues: over 40% less database load, and no lost applications during downstream outages.",
       "Subject matter expert for personal lending: resolved 100+ production incidents with root-cause fixes.",
       "Led the design and sign-off of GDPR-compliant data retention across product, compliance and engineering.",
       "Mentored two developers from junior to mid-level over a year.",
