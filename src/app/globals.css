@@ -1,11 +1,11 @@
 :root {
-  --bg: #f7f5f0;
-  --surface: #fdfcf9;
-  --ink: #1c1d1a;
-  --muted: #6a6b65;
-  --line: #e3dfd5;
-  --accent: #3d6b5c;
-  --accent-soft: #e5ede8;
+  --bg: #f5f7fa;
+  --surface: #fbfcfe;
+  --ink: #18202b;
+  --muted: #5c6675;
+  --line: #dfe4eb;
+  --accent: #3b5b85;
+  --accent-soft: #e4ebf4;
   --radius: 14px;
   --measure: 42rem;
   --wide: 64rem;
@@ -14,13 +14,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #151614;
-    --surface: #1c1d1b;
-    --ink: #ebeae4;
-    --muted: #a3a49c;
-    --line: #2e302c;
-    --accent: #93c2b0;
-    --accent-soft: #223029;
+    --bg: #12161c;
+    --surface: #181d24;
+    --ink: #e6eaf0;
+    --muted: #9ba5b3;
+    --line: #29303a;
+    --accent: #9db8dc;
+    --accent-soft: #1f2a38;
   }
 }
 
@@ -214,14 +214,14 @@ a:hover {
 }
 
 .button.primary {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--bg);
 }
 
 .button.primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--ink);
+  border-color: var(--ink);
   color: var(--bg);
 }
 

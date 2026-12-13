@@ -16,19 +16,19 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "80px",
-          background: "#f7f5f0",
-          color: "#1c1d1a",
+          background: "#f5f7fa",
+          color: "#18202b",
           fontFamily: "Georgia, serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 28, color: "#3d6b5c", letterSpacing: 4 }}>
+        <div style={{ display: "flex", fontSize: 28, color: "#3b5b85", letterSpacing: 4 }}>
           {profile.role.toUpperCase()}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ fontSize: 96 }}>{profile.name}</div>
-          <div style={{ fontSize: 40, color: "#6a6b65", maxWidth: 950 }}>{profile.headline}</div>
+          <div style={{ fontSize: 40, color: "#5c6675", maxWidth: 950 }}>{profile.headline}</div>
         </div>
-        <div style={{ display: "flex", fontSize: 28, color: "#6a6b65" }}>bilalminhas.com</div>
+        <div style={{ display: "flex", fontSize: 28, color: "#5c6675" }}>bilalminhas.com</div>
       </div>
     ),
     size,
