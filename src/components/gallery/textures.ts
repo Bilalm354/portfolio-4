@@ -1,15 +1,15 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 
 export const COLORS = {
-  wall: "#f1f1ed",
-  ceiling: "#fafaf8",
+  wall: "#f4f5f8",
+  ceiling: "#fbfcfd",
   floor: "#d8c6a8",
-  plinth: "#fbfbf9",
-  ink: "#18202b",
-  muted: "#5c6675",
-  accent: "#3b5b85",
-  accentSoft: "#e4ebf4",
-  paper: "#fdfdfb",
+  plinth: "#ffffff",
+  ink: "#0d1b3e",
+  muted: "#4b5a78",
+  accent: "#1a3470",
+  accentSoft: "#e9eef8",
+  paper: "#ffffff",
 } as const;
 
 export interface TextLine {

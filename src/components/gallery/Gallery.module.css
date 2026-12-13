@@ -1,17 +1,18 @@
 /* The gallery is always light, whatever the site's theme. */
 .gallery {
-  --bg: #f5f7fa;
-  --surface: #fbfcfe;
-  --ink: #18202b;
-  --muted: #5c6675;
-  --line: #dfe4eb;
-  --accent: #3b5b85;
-  --accent-soft: #e4ebf4;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #0d1b3e;
+  --muted: #4b5a78;
+  --line: #e1e6f0;
+  --accent: #1a3470;
+  --accent-soft: #e9eef8;
+  --on-accent: #ffffff;
   color-scheme: light;
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: #f1f1ed;
+  background: #f4f5f8;
   color: var(--ink);
 }
 
@@ -202,7 +203,7 @@
   border-radius: 999px;
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
   cursor: pointer;
 }
 

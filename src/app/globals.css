@@ -1,11 +1,12 @@
 :root {
-  --bg: #f5f7fa;
-  --surface: #fbfcfe;
-  --ink: #18202b;
-  --muted: #5c6675;
-  --line: #dfe4eb;
-  --accent: #3b5b85;
-  --accent-soft: #e4ebf4;
+  --bg: #ffffff;
+  --surface: #f6f8fc;
+  --ink: #0d1b3e;
+  --muted: #4b5a78;
+  --line: #e1e6f0;
+  --accent: #1a3470;
+  --accent-soft: #e9eef8;
+  --on-accent: #ffffff;
   --radius: 14px;
   --measure: 42rem;
   --wide: 64rem;
@@ -14,13 +15,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12161c;
-    --surface: #181d24;
-    --ink: #e6eaf0;
-    --muted: #9ba5b3;
-    --line: #29303a;
-    --accent: #9db8dc;
-    --accent-soft: #1f2a38;
+    --bg: #0b1733;
+    --surface: #10204a;
+    --ink: #ffffff;
+    --muted: #b8c3da;
+    --line: #213563;
+    --accent: #ffffff;
+    --accent-soft: #1a2d5c;
+    --on-accent: #0b1733;
   }
 }
 
@@ -228,13 +230,13 @@ a:hover {
 .button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
 }
 
 .button.primary:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
+  background: color-mix(in srgb, var(--accent) 85%, var(--bg));
+  border-color: color-mix(in srgb, var(--accent) 85%, var(--bg));
+  color: var(--on-accent);
 }
 
 .actions {

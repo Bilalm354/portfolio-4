@@ -8,7 +8,8 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 |---|---|
 | Target roles | Software Engineer, AI Engineer |
 | Main audience | Recruiters (60-second skim), then engineers who dig deeper |
-| Feel | Relaxing, clean, minimalist. Slate-blue accent on a cool, pale background (December 2026) |
+| Feel | Clean, minimalist, crisp. Light mode: white with navy text and accents. Dark mode: navy with white text and accents (December 2026) |
+| Message | Ships new things fast, fixes what breaks, uses AI, works closely with people, keeps customers happy (hero rewritten December 2026) |
 | Running cost | **£0.** No paid APIs, no server-side LLM, nothing anyone can abuse to run up a bill |
 | Time | About 3 hours a week. Not urgent, but a working site soon |
 | Professional work | Words only: no screenshots, diagrams or code from Novuna or Wren |
@@ -76,7 +77,7 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 | Ask | The same Ask component as an overlay. Each result has a **"Show me"** button that glides the camera to its exhibit |
 | Fallback | No WebGL: a card linking to the regular site. Reduced motion or a small or low-end device: a calm notice with **"Regular site"** and **"Try anyway"** |
 | Entry | "Gallery" in the nav, plus a quiet text link under the hero buttons |
-| Look | Light only: soft off-white walls, pale wood floor, **slate-blue** accent (`#3b5b85`) on frames and plaques, gentle ambient light, slow camera moves |
+| Look | Light only: soft off-white walls, pale wood floor, **navy** accent (`#1a3470`) on frames and plaques, gentle ambient light, slow camera moves |
 
 ```
   entrance ─► [ Projects: Kart Racer 3 · Bin Day · PostGameClarity · TwoWay ]
@@ -137,3 +138,27 @@ Stack: Next.js (App Router, static export where possible), TypeScript, CSS Modul
 - **PostGameClarity: weak cookie key fallback.** `src/lib/garmin/auth.ts` derives the AES key from `APP_SESSION_SECRET`, and otherwise falls back to `VERCEL_PROJECT_ID`, the production URL or a constant. Those are guessable, so the "encrypted" Garmin key isn't really protected unless `APP_SESSION_SECRET` is set. Fix: set the secret on Vercel and make the code refuse to run in production without it. Worth fixing before an interviewer reads it.
 - **Phone number and partner's name in public repos.** Bin Day's `docs/SPEC.md` and `CLAUDE.md` contain your phone number. The README copy has been removed, but it remains in git history. TwoWay names your partner in its code defaults and `SPEC.md`.
 - **TwoWay's `SPEC.md`** had unresolved merge-conflict markers (fixed).
+
+## 10. Handover: next tasks and decisions for Bilal (December 2026)
+
+Decisions made without you, which you can overturn:
+
+- **Hero headline:** "I ship new things fast, fix what breaks, and use AI to keep customers happy." The intro now mentions short feedback loops and working closely with people. Edit `src/content/profile.ts` to change it.
+- **Colours:** light mode is white `#ffffff` with navy ink `#0d1b3e` and a navy accent `#1a3470`. Dark mode is navy `#0b1733` with white text and white primary buttons. The 3D gallery is always light, with the navy accent. Tokens are at the top of `src/app/globals.css`.
+- **The gallery's nav link is hidden below 392 px wide** so the nav fits. The hero still links to it.
+- **Gallery screenshots** are committed WebPs from `npm run gallery:shots`. The script swaps the second TwoWay traveller's name for "Sam" and removes phone numbers. Re-run it when a project's look changes, and check the images before committing.
+
+Next tasks, roughly in priority order:
+
+1. **Try the gallery on real phones** (iOS Safari, a mid-range Android). Check that swipes, taps and frame rate feel right. Headless tests used software WebGL only.
+2. **Lighthouse on `/gallery` and `/`**, then add the Lighthouse gate in CI (phase 4).
+3. **The nav still overflows by about 7 px at 320 px wide** (very old phones). Possible fixes: a smaller name, or a menu button.
+4. **The "about" text** still says "I care about the boring parts that make software trustworthy". It's fine, but you may want it to echo the new message (speed, collaboration, customers).
+5. **Ask evals** dropped slightly with the new headline (hit@1 85% → 82%, hit@3 still 94%). They are above the thresholds. Consider adding eval questions about speed, collaboration and customers in `src/lib/ask/evals.ts`.
+6. **Phase 4 polish:** OG images per project, privacy-friendly analytics, case-study write-ups.
+
+Decisions still open (yours to make):
+
+- Everything in §7 (local LLM answers, abstract sculptures, arcade cabinet, free walking, a dedicated AI project, blog).
+- Everything in §8 (domain move to bilalminhas.com, AI Print Shop, LinkedIn, a CV download).
+- **Gallery v2:** more rooms (lobby + Work/Projects/AI rooms as first sketched), soft shadows, or a dark "night" hall for dark mode?

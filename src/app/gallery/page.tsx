@@ -5,7 +5,7 @@ import Gallery from "@/components/gallery/Gallery";
 
 export const metadata: Metadata = {
   title: "Gallery",
-  description: "Walk through my projects and work in a calm 3D gallery that runs in your browser.",
+  description: "Walk through my projects and work in a 3D gallery that runs in your browser.",
 };
 
 export default function GalleryPage() {
