@@ -1,0 +1,126 @@
+import type { Project } from "./types";
+
+const allProjects: Project[] = [
+  {
+    slug: "kart-racer-3",
+    name: "Kart Racer 3",
+    tagline: "A 3D kart racer for phones that loads in under two seconds.",
+    period: "2026",
+    summary:
+      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race three AI rivals, or chase your own ghost for the global leaderboard. Every kart, track, tree and sound is generated in code, so the whole game is about 170 KB.",
+    stack: ["TypeScript", "three.js", "Vite", "Vercel Functions", "Neon Postgres", "Vitest", "Playwright"],
+    highlights: [
+      {
+        title: "A deterministic simulation",
+        body: "Physics and race logic step at exactly 60 Hz with no rendering code, so a lap is fully described by its inputs. Replays are bit-exact, whole four-kart races run in tests in milliseconds, and each leaderboard entry carries its replay.",
+      },
+      {
+        title: "130 lines instead of 1.2 MB",
+        body: "The first version used a WebAssembly physics engine that was seven times bigger than the rest of the game. Karts on a flat track only need circles against walls, so I replaced it with a small custom collision module.",
+      },
+      {
+        title: "Tests that encode game feel",
+        body: "83 unit tests check design rules, not just code: every track has two hairpins, a driver who drifts beats one who doesn't, Easy is beatable by a novice. Playwright drives the real build on emulated iPhones and Pixels.",
+      },
+      {
+        title: "A small, careful backend",
+        body: "The leaderboard API validates every lap against a physical minimum generated from the track data, rate-limits by a salted hash of the IP, and falls back to on-device scores without a database.",
+      },
+    ],
+    live: { label: "Play it", href: "https://kart-racer-3.vercel.app" },
+    source: { label: "Source", href: "https://github.com/bilalm354/kart-racer-3" },
+  },
+  {
+    slug: "bin-day",
+    name: "Bin Day",
+    tagline: "Texts UK households the night before bin day. Live, with real users.",
+    period: "2025 – now",
+    summary:
+      "Sign up with a postcode and Bin Day sends one short text the evening before collection, saying exactly which bins to put out. It covers councils that publish data in very different ways, checks its own accuracy every day, and uses AI to triage problems.",
+    stack: ["Next.js", "TypeScript", "Supabase Postgres", "Drizzle", "Python", "GitHub Actions", "Vercel Cron", "Gemini API"],
+    highlights: [
+      {
+        title: "One pipeline, many councils",
+        body: "Schedules come from council JSON APIs, calendar feeds, a Python worker that drives a real browser for JavaScript-heavy sites, or a rules engine for councils behind CAPTCHAs (which it never bypasses).",
+      },
+      {
+        title: "Accuracy watchdogs",
+        body: "Every sync rejects past or far-off dates, stray HTML and weekday drift, and checks GOV.UK bank holidays two weeks ahead. Anything odd raises an alert and a GitHub issue.",
+      },
+      {
+        title: "AI issue triage",
+        body: "When a scraper breaks or a resident reports a wrong reminder, a GitHub Action asks Gemini to investigate and posts a root-cause hypothesis and fix plan on the issue.",
+      },
+      {
+        title: "Safe by default",
+        body: "SMS sending defaults to a dry run, test mode only reaches an allowlist, and live mode is guarded by a database unique index against duplicates. No personal data appears in logs, alerts or issues.",
+      },
+    ],
+    live: { label: "binday.org", href: "https://www.binday.org" },
+    source: { label: "Source", href: "https://github.com/bilalm354/bin-scraper" },
+  },
+  {
+    slug: "post-game-clarity",
+    name: "PostGameClarity",
+    tagline: "Garmin analytics for five-a-side footballers, stored on your own device.",
+    period: "2026",
+    summary:
+      "Turns the heart-rate and GPS data from a Garmin watch into clear match reports: distance, sprints, work rate, heart-rate zones, a heat map of where you played, and whether your training load is rising too fast. Matches stay in the browser: no account and no database.",
+    stack: ["Next.js 16", "React 19", "TypeScript", "IndexedDB (Dexie)", "Recharts", "Vitest"],
+    highlights: [
+      {
+        title: "Local-first",
+        body: "Matches live in IndexedDB on the device. The server only fetches new activities from Garmin on your behalf, with your key kept in an encrypted HttpOnly cookie.",
+      },
+      {
+        title: "Sports science in pure functions",
+        body: "Sprint detection with GPS spike filtering, Banister TRIMP and the acute:chronic workload ratio are small, tested functions rather than chart code.",
+      },
+      {
+        title: "An AI coach that costs nothing",
+        body: "One tap turns the last four weeks into a compact brief for any chatbot. The work is choosing and shaping the data so a general model gives useful advice.",
+      },
+    ],
+    live: { label: "Try it", href: "https://post-game-clarity-alpha.vercel.app" },
+    source: { label: "Source", href: "https://github.com/bilalm354/post-game-clarity" },
+  },
+  {
+    slug: "twoway",
+    name: "TwoWay",
+    tagline: "Plans meetups for people who live in different countries.",
+    period: "2026",
+    summary:
+      "Compares meetup cities by the real combined cost: every traveller's flights and bag fees plus one shared hotel. It lines up arrival times, warns about split-airport traps and links straight to the booking pages.",
+    stack: ["Next.js 16", "React 19", "TypeScript", "SerpApi (Google Flights)", "Vercel Runtime Cache", "Vitest"],
+    highlights: [
+      {
+        title: "Free by design",
+        body: "Works with no API key from a hand-checked seasonal route graph. Live fares come from a free tier of 250 searches a month, so lookups are on demand, batched and cached for 12 hours across every visitor.",
+      },
+      {
+        title: "Pure, tested ranking",
+        body: "Ranking, the live-price overlay, the weekend price heatmap and the cost split are pure TypeScript, tested without a browser.",
+      },
+    ],
+    live: { label: "Try it", href: "https://long-distance-trip-planner.vercel.app" },
+    source: { label: "Source", href: "https://github.com/bilalm354/long-distance-trip-planner" },
+  },
+  {
+    slug: "ai-print-shop",
+    name: "AI Print Shop",
+    tagline: "Describe a design, get it printed on a product.",
+    period: "2024 – now",
+    summary:
+      "An AI print-on-demand store: customers describe an image, the app generates it and Printify prints and ships it.",
+    stack: ["Next.js", "TypeScript", "OpenAI API", "Stripe", "Printify", "Neon Postgres", "Playwright"],
+    highlights: [],
+    live: { label: "ai-print-shop.com", href: "https://ai-print-shop.com" },
+    draft: true,
+  },
+];
+
+export const projects = allProjects.filter((project) => !project.draft);
+
+export function getProject(slug: string): Project | undefined {
+  return projects.find((project) => project.slug === slug);
+}

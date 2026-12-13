@@ -13,7 +13,7 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 | Time | About 3 hours a week. Not urgent, but a working site soon |
 | Professional work | Words only: no screenshots, diagrams or code from Novuna or Wren |
 | Privacy | No phone number on the site. Email link only |
-| Domain | bilalminhas.com (currently hosted outside Vercel, see §8) |
+| Domain | Hosted on Vercel now; bilalminhas.com to be transferred later (see §8) |
 
 **Main idea:** the site should show the skills simply by existing. It runs AI **in the visitor's browser**: free, private, impossible to abuse, and unusual enough that an AI-engineering interviewer will ask about it.
 
@@ -103,7 +103,7 @@ A calm, bright gallery: soft off-white walls, one accent colour, gentle ambient 
 | Phase | What ships | Rough time |
 |---|---|---|
 | **0. Planning** (this session) | This plan; project READMEs updated | done |
-| **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel; bilalminhas.com switched over | 2–3 weeks |
+| **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel | **done** (domain switch pending) |
 | **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | 2–3 weeks |
 | **3. Gallery v1** | R3F gallery, 3 rooms, click-to-travel, plaques, Ask drives the camera, fallbacks | 3–4 weeks |
 | **4. Polish** | OG images, analytics (free tier, privacy-friendly), Lighthouse gate in CI, case-study pages | 1–2 weeks |

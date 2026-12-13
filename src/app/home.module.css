@@ -1,0 +1,177 @@
+.hero {
+  padding-block: clamp(4rem, 12vw, 8rem) clamp(3rem, 8vw, 5rem);
+  display: grid;
+  gap: 1.5rem;
+  max-width: var(--measure);
+  margin-inline: max(1.25rem, calc((100% - var(--wide)) / 2));
+}
+
+.headline {
+  font-size: clamp(2.3rem, 6vw, 3.6rem);
+}
+
+.intro {
+  font-size: 1.15rem;
+  color: var(--muted);
+}
+
+.section {
+  padding-block: 3.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-bottom: 2rem;
+}
+
+.sectionHead h2 {
+  font-size: 2rem;
+}
+
+/* Projects */
+.projectGrid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+}
+
+.projectCard {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.projectCard:hover {
+  border-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .projectCard:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.projectCard h3 {
+  font-size: 1.5rem;
+}
+
+/* The whole card is clickable; the link is still a real link for screen readers. */
+.cardLink {
+  text-decoration: none;
+}
+
+.cardLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.tagline {
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+.period {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Experience */
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 2.5rem;
+}
+
+.role {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 0.25rem 2rem;
+}
+
+@media (max-width: 40rem) {
+  .role {
+    grid-template-columns: 1fr;
+  }
+}
+
+.roleTitle {
+  font-size: 1.35rem;
+}
+
+.points {
+  margin: 0.75rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.points li::marker {
+  color: var(--accent);
+}
+
+/* About */
+.about {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 2rem 4rem;
+}
+
+@media (max-width: 48rem) {
+  .about {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prose {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.skills {
+  margin: 0;
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+}
+
+.skills dt {
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.skills dd {
+  margin: 0.2rem 0 0;
+}
+
+/* Contact */
+.contact {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.contact h2 {
+  font-size: 2rem;
+}

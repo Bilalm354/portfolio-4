@@ -1,0 +1,77 @@
+.page {
+  max-width: var(--measure);
+  padding-block: 3rem 2rem;
+  display: grid;
+  gap: 2.5rem;
+}
+
+.back {
+  font-size: 0.95rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.header {
+  display: grid;
+  gap: 1rem;
+}
+
+.title {
+  font-size: clamp(2.4rem, 7vw, 3.4rem);
+}
+
+.tagline {
+  font-size: 1.2rem;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+.summary {
+  font-size: 1.15rem;
+}
+
+.block {
+  display: grid;
+  gap: 1rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+}
+
+.blockTitle {
+  font-size: 1.5rem;
+}
+
+.highlights {
+  margin: 0;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.highlights dt {
+  font-weight: 600;
+}
+
+.highlights dd {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.next {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.3rem;
+}
+
+.next span {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+.next a {
+  text-decoration: none;
+}

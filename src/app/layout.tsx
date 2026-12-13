@@ -1,0 +1,69 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, Newsreader } from "next/font/google";
+import Link from "next/link";
+import { profile } from "@/content/profile";
+import "./globals.css";
+
+const sans = Inter({ variable: "--font-sans", subsets: ["latin"] });
+const serif = Newsreader({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+});
+
+const description = `${profile.name}, ${profile.role.toLowerCase()}. ${profile.headline}`;
+
+export const metadata: Metadata = {
+  metadataBase: new URL(profile.siteUrl),
+  title: { default: `${profile.name} · ${profile.role}`, template: `%s · ${profile.name}` },
+  description,
+  openGraph: { title: profile.name, description, type: "website", url: "/" },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f5f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#151614" },
+  ],
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en-GB" className={`${sans.variable} ${serif.variable}`}>
+      <body>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <header className="site-header">
+          <nav className="container nav" aria-label="Main">
+            <Link href="/" className="nav-name">
+              {profile.name}
+            </Link>
+            <ul className="nav-links">
+              <li>
+                <Link href="/#projects">Projects</Link>
+              </li>
+              <li>
+                <Link href="/#experience">Experience</Link>
+              </li>
+              <li>
+                <Link href="/#contact">Contact</Link>
+              </li>
+            </ul>
+          </nav>
+        </header>
+        <main id="main">{children}</main>
+        <footer className="site-footer">
+          <div className="container footer-inner">
+            <p>© {profile.name}</p>
+            <p className="muted">
+              Built with Next.js and Claude Code.{" "}
+              <a href="https://github.com/bilalm354/portfolio-4">Source</a>
+            </p>
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}
