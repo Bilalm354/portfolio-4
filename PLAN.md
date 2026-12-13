@@ -104,7 +104,7 @@ A calm, bright gallery: soft off-white walls, one accent colour, gentle ambient 
 |---|---|---|
 | **0. Planning** (this session) | This plan; project READMEs updated | done |
 | **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel | **done** (domain switch pending) |
-| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | 2–3 weeks |
+| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (85% right answer first, 94% in top 3) |
 | **3. Gallery v1** | R3F gallery, 3 rooms, click-to-travel, plaques, Ask drives the camera, fallbacks | 3–4 weeks |
 | **4. Polish** | OG images, analytics (free tier, privacy-friendly), Lighthouse gate in CI, case-study pages | 1–2 weeks |
 | **Later** (decide first, §7) | Local LLM answers, abstract work sculptures, arcade cabinet, free walking, a dedicated AI project | — |
