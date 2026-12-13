@@ -25,6 +25,9 @@ export default function Home() {
             GitHub
           </a>
         </div>
+        <p className={styles.galleryLink}>
+          <Link href="/gallery">Or walk through my work in a 3D gallery →</Link>
+        </p>
       </section>
 
       <section className={`container ${styles.section}`} aria-label="Ask about my work">

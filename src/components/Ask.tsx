@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { AskDoc } from "@/lib/ask/docs";
 import { type AskIndex, type Hit, MIN_SCORE, rankByKeywords, rankHybrid } from "@/lib/ask/rank";
 import type { WorkerResponse } from "@/lib/ask/embed.worker";
 import styles from "./Ask.module.css";
@@ -14,7 +15,12 @@ type Status =
   | { kind: "semantic"; ms: number }
   | { kind: "fallback"; reason: string };
 
-export default function Ask() {
+interface AskProps {
+  /** Extra control shown beside each answer, e.g. the gallery's "Show me". */
+  action?: (doc: AskDoc) => ReactNode;
+}
+
+export default function Ask({ action }: AskProps = {}) {
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
@@ -150,16 +156,19 @@ export default function Ask() {
                       {doc.source} · {doc.title}
                     </p>
                     <p>{doc.text}</p>
-                    <Link href={doc.href} className={styles.more}>
-                      Read more →
-                    </Link>
+                    <p className={styles.actions}>
+                      {action?.(doc)}
+                      <Link href={doc.href} className={styles.more}>
+                        Read more →
+                      </Link>
+                    </p>
                   </li>
                 ))}
               </ol>
             ) : (
               status.kind !== "keywords" && (
                 <p className="muted">
-                  I couldn&apos;t find that on this site. <a href="#contact">Email me</a> and I&apos;ll answer it myself.
+                  I couldn&apos;t find that on this site. <Link href="/#contact">Email me</Link> and I&apos;ll answer it myself.
                 </p>
               )
             )}

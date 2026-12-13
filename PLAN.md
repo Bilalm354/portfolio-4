@@ -8,7 +8,7 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 |---|---|
 | Target roles | Software Engineer, AI Engineer |
 | Main audience | Recruiters (60-second skim), then engineers who dig deeper |
-| Feel | Relaxing, clean, minimalist |
+| Feel | Relaxing, clean, minimalist. Slate-blue accent on a cool, pale background (December 2026) |
 | Running cost | **£0.** No paid APIs, no server-side LLM, nothing anyone can abuse to run up a bill |
 | Time | About 3 hours a week. Not urgent, but a working site soon |
 | Professional work | Words only: no screenshots, diagrams or code from Novuna or Wren |
@@ -85,7 +85,9 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 
 Exhibits are generated from `src/content/` (projects, experience), so the hall, the plaques and the Ask "Show me" targets never drift from the regular site. Each exhibit has an id that matches an Ask source slug.
 
-**Build steps:** (1) route, lazy loading and fallback; (2) the hall and the camera tour; (3) project screens and plaques; (4) work plinths; (5) Ask overlay with "Show me"; (6) entry links, tests and polish.
+**Build steps:** (1) route, lazy loading and fallback; (2) the hall and the camera tour; (3) project screens and plaques; (4) work plinths; (5) Ask overlay with "Show me"; (6) entry links, tests and polish. **All six done in the first pass** (December 2026). Next: real-device testing (iOS Safari, a mid-range Android), then Lighthouse on `/gallery`.
+
+**How it's built:** `src/lib/gallery/` holds the pure parts (exhibit layout from content, device check), tested in `tests/gallery.test.ts`. `src/components/gallery/` holds the overlay UI (`Gallery.tsx`) and the R3F scene (`Scene.tsx`), loaded with `next/dynamic` (`ssr: false`), so three.js (about 245 KB gzipped) downloads only after the gallery opens. Plaques and the floor are drawn on canvases in code, with no font or model files. The camera frames each exhibit in the space beside the info card and pulls back on narrow screens.
 
 ## 5. Content inventory (first drafts)
 

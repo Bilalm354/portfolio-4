@@ -22,6 +22,7 @@ Bilal Minhas's portfolio, aimed at recruiters first and engineers second, for so
 
 - **Stack:** Next.js 16 (App Router, `cacheComponents`), React 19, TypeScript, CSS Modules, Vitest. Node 22 or later.
 - **Content:** everything lives in typed files under `src/content/`. Edit those, not the pages. Projects with `draft: true` are hidden.
+- **Gallery:** `/gallery`, a 3D hall built with React Three Fiber from the same content. Design and decisions are in `PLAN.md` §4. Project screens are screenshots in `public/gallery/`, captured by `npm run gallery:shots` (it redacts phone numbers and other people's names; check the images before committing).
 - **Ask:** in-browser semantic search with no server. Code is in `src/lib/ask/`, `src/components/Ask.tsx` and `scripts/build-ask.ts`. `npm run ask` embeds the content, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build. The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`. When content changes, add or update eval questions. The `/how-it-works` page imports `public/ask/evals.json`, so run `npm run ask` before typecheck.
 
 ## Rules

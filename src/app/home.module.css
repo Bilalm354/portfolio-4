@@ -185,3 +185,9 @@
   color: var(--muted);
   font-size: 0.95rem;
 }
+
+.galleryLink {
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}

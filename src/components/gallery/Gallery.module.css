@@ -1,0 +1,274 @@
+/* The gallery is always light, whatever the site's theme. */
+.gallery {
+  --bg: #f5f7fa;
+  --surface: #fbfcfe;
+  --ink: #18202b;
+  --muted: #5c6675;
+  --line: #dfe4eb;
+  --accent: #3b5b85;
+  --accent-soft: #e4ebf4;
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #f1f1ed;
+  color: var(--ink);
+}
+
+:global(html).locked {
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.panel {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgb(24 32 43 / 0.08);
+}
+
+.top {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+.top :global(.button) {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.top :global(.button:not(.primary)) {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.back {
+  composes: panel;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.card {
+  composes: panel;
+  position: absolute;
+  left: 1.5rem;
+  bottom: 5.5rem;
+  width: min(27rem, calc(100% - 3rem));
+  max-height: calc(100% - 11rem);
+  overflow: auto;
+  padding: 1.25rem 1.4rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.title {
+  font-size: 1.6rem;
+}
+
+.subtitle {
+  color: var(--muted);
+}
+
+.body {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.cardActions :global(.button) {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.link {
+  font-size: 0.95rem;
+}
+
+.controls {
+  composes: panel;
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem;
+  border-radius: 999px;
+}
+
+.controls :global(.button) {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.95rem;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.45rem 1rem;
+}
+
+.controls :global(.button:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dots {
+  display: flex;
+  gap: 0.15rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dot {
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.dot::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.dot:hover::after {
+  background: var(--muted);
+}
+
+.dot[aria-current]::after {
+  background: var(--accent);
+  transform: scale(1.3);
+}
+
+.askPanel {
+  composes: panel;
+  position: absolute;
+  top: 4.5rem;
+  right: 1rem;
+  bottom: 5.5rem;
+  width: min(30rem, calc(100% - 2rem));
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+.showMe {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  cursor: pointer;
+}
+
+.showMe:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.notice {
+  composes: panel;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(32rem, calc(100% - 2rem));
+  padding: 2rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.notice h1 {
+  font-size: 1.8rem;
+}
+
+.notice :global(.button) {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.notice :global(.button:not(.primary)) {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+@media (max-width: 40rem) {
+  .card {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    bottom: 4.5rem;
+    max-height: 38%;
+    padding: 1rem 1.1rem;
+  }
+
+  .title {
+    font-size: 1.3rem;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .controls {
+    bottom: 0.75rem;
+    gap: 0.25rem;
+  }
+
+  .dot {
+    width: 1.1rem;
+  }
+
+  .askPanel {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    bottom: 4.5rem;
+  }
+}

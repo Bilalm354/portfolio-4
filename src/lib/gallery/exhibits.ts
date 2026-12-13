@@ -114,7 +114,7 @@ function workExhibits(firstZ: number): Exhibit[] {
       tags: [],
       position: [x, 0, z],
       rotationY: 0,
-      camera: { position: [x * 0.35, 1.75, z + 3.1], target: [x, 1.05, z] },
+      camera: { position: [x * 0.35, 1.8, z + 3.7], target: [x, 1.0, z] },
       askPrefixes: roles.map(roleDocPrefix),
     };
   });
@@ -134,7 +134,7 @@ function aiExhibit(z: number): Exhibit {
     link: { label: "How this site works", href: "/how-it-works" },
     position: [0, 0, z],
     rotationY: 0,
-    camera: { position: [0, EYE, z + 3.4], target: [0, 1.45, z] },
+    camera: { position: [0, EYE, z + 4.2], target: [0, 1.4, z] },
     askPrefixes: ["skills-ai"],
   };
 }
@@ -145,7 +145,7 @@ export function buildExhibits(): Exhibit[] {
   const lastProjectZ = Math.min(0, ...projectStops.map((e) => e.position[2]));
   const workStops = workExhibits(lastProjectZ - 6.5);
   const lastWorkZ = Math.min(lastProjectZ, ...workStops.map((e) => e.position[2]));
-  return [introExhibit(), ...projectStops, ...workStops, aiExhibit(lastWorkZ - 6.5)];
+  return [introExhibit(), ...projectStops, ...workStops, aiExhibit(lastWorkZ - 7)];
 }
 
 /** The far end of the hall, just behind the last exhibit. */

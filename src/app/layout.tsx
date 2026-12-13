@@ -50,6 +50,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <li>
                 <Link href="/#contact">Contact</Link>
               </li>
+              <li className="nav-gallery">
+                <Link href="/gallery">Gallery</Link>
+              </li>
             </ul>
           </nav>
         </header>
