@@ -18,21 +18,60 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Project
 
-Bilal Minhas's portfolio, aimed at recruiters first and engineers second, for software engineer and AI engineer roles. It's live at https://bilal-minhas.vercel.app and will later move to bilalminhas.com. Read `PLAN.md` for the plan, the phases and the decisions that are still open.
+Bilal Minhas's portfolio, aimed at recruiters first (a 60-second skim) and engineers second, for **Software Engineer and AI Engineer** roles. Live at https://bilal-minhas.vercel.app; it will later move to bilalminhas.com. `PLAN.md` holds the plan, the phases, past decisions (§4 gallery, §10 handover) and the questions still open (§7, §8). Read it before starting new work, and update it when a decision changes.
 
-- **Stack:** Next.js 16 (App Router, `cacheComponents`), React 19, TypeScript, CSS Modules, Vitest. Node 22 or later.
-- **Content:** everything lives in typed files under `src/content/`. Edit those, not the pages. Projects with `draft: true` are hidden.
-- **Gallery:** `/gallery`, a 3D hall built with React Three Fiber from the same content. Design and decisions are in `PLAN.md` §4. Project screens are screenshots in `public/gallery/`, captured by `npm run gallery:shots` (it redacts phone numbers and other people's names; check the images before committing).
-- **Ask:** in-browser semantic search with no server. Code is in `src/lib/ask/`, `src/components/Ask.tsx` and `scripts/build-ask.ts`. `npm run ask` embeds the content, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build. The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`. When content changes, add or update eval questions. The `/how-it-works` page imports `public/ask/evals.json`, so run `npm run ask` before typecheck.
+### Stack
+
+Next.js 16 (App Router, `cacheComponents`, every page prerendered), React 19, TypeScript, CSS Modules, Vitest, React Three Fiber + drei + three.js (gallery only), transformers.js (Ask). Node 22 or later. GitHub Actions CI (`.github/workflows/`) runs lint, `npm run ask`, typecheck, tests and build on every push.
+
+### Map
+
+| Path | What it is |
+|---|---|
+| `src/content/` | **All site content**, typed: `profile.ts` (name, role, headline, intro, about, email, links), `projects.ts` (`draft: true` hides one), `experience.ts` (newest first), `skills.ts`, `types.ts`. Edit these, not the pages |
+| `src/app/page.tsx` | Home: hero, Ask, projects, experience, about, contact |
+| `src/app/projects/[slug]/` | Case-study page per project |
+| `src/app/how-it-works/` | How Ask works, with the latest eval scores |
+| `src/app/gallery/` | The 3D gallery route |
+| `src/app/layout.tsx`, `globals.css` | Header, footer, fonts (Inter, Newsreader) and the colour tokens |
+| `src/app/opengraph-image.tsx`, `sitemap.ts`, `robots.ts` | Link preview image and SEO |
+| `src/components/Ask.tsx` | The Ask box, used on the home page and in the gallery (`action` prop adds "Show me") |
+| `src/lib/ask/` | Ask: `docs.ts` splits content into passages, `rank.ts` ranks them, `embed.worker.ts` runs the model, `evals.ts` holds eval questions and thresholds |
+| `src/lib/gallery/` | Gallery logic with no 3D code: `exhibits.ts` lays out exhibits from content, `support.ts` decides whether the device can run it |
+| `src/components/gallery/` | `Gallery.tsx` (overlay UI, navigation, fallback), `Scene.tsx` (R3F scene, camera), `textures.ts` (plaques and floor drawn on canvases) |
+| `scripts/build-ask.ts` | `npm run ask` |
+| `scripts/gallery-shots.mjs` | `npm run gallery:shots` |
+| `public/gallery/` | Committed project screenshots for the gallery |
+| `tests/` | `content.test.ts`, `ask.test.ts`, `gallery.test.ts` |
+
+### Ask (in-browser AI)
+
+Semantic search with no server. `npm run ask` embeds every content passage with a small open model, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build (`npm run build` runs `ask` first). The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`; currently about 85% right answer first and 94% in the top 3. When content changes, add or update eval questions, as passage ids come from the content. `/how-it-works` imports `public/ask/evals.json`, so run `npm run ask` before `npm run typecheck`.
+
+### Gallery (3D)
+
+`/gallery` is a single light hall built from the same content: the entrance, then a framed screenshot per project, then a plinth with a plaque per product worked on, then an AI kiosk. Click an exhibit, or use prev/next, the arrow keys, swipe or the dots. Ask results have a "Show me" button that glides to the exhibit (`exhibitIndexForDoc`). `Scene` loads through `next/dynamic` with `ssr: false`, so three.js never reaches the regular pages. Without WebGL the visitor gets a link to the regular site; on reduced-motion or low-end devices they get a notice with "Try anyway". Everything is generated in code except the screenshots. Re-run `npm run gallery:shots` when a project's look changes. It needs the project hosts on the network allowlist, and it redacts phone numbers and the second TwoWay traveller's name, but **look at every image before committing**.
+
+### Look
+
+Crisp and minimalist. Light mode: white `#ffffff` with navy ink `#0d1b3e` and a navy accent `#1a3470`. Dark mode: navy `#0b1733` with white text and white primary buttons. Tokens are at the top of `src/app/globals.css` (`--bg`, `--surface`, `--ink`, `--muted`, `--line`, `--accent`, `--accent-soft`, `--on-accent`); use them, not raw colours. The gallery is always light, with its own tokens in `Gallery.module.css` and `COLORS` in `textures.ts`. Serif (Newsreader) for headings, Inter for text.
+
+### Voice
+
+Professional, precise and effective: a Software & AI Engineer who measures results. Avoid lines that read as rushed or hype. Plain British English, short sentences.
 
 ## Rules
 
 - Nothing may cost money or be open to abuse: no paid APIs, servers or keys.
-- Never show a phone number. A test enforces this.
-- Keep the look calm, clean and minimalist, with good contrast in light and dark mode.
+- Never show a phone number, in text or in screenshots. A test checks the content.
+- Professional work (Novuna, Wren) is words only: no screenshots, diagrams or code.
+- Don't name private people (e.g. the owner's partner) anywhere on the site or in the repo.
+- Keep it crisp and minimalist, with good contrast in light and dark mode. Check narrow phones (360 px) for horizontal overflow.
 - Before pushing, run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Use `NEXT_TELEMETRY_DISABLED=1`. If the network goes through a proxy, `npm run ask` needs `NODE_USE_ENV_PROXY=1`.
-- `main` deploys to production on Vercel (team `bilal-and-haffi`, project `bilal-minhas`). Check the deploy after pushing.
-- Before building anything large or token-heavy, ask the owner questions to pin down the design first.
+- Show visual changes with screenshots (light and dark). Headless Chromium can render the gallery with `--enable-unsafe-swiftshader --use-angle=swiftshader`.
+- `main` deploys to production on Vercel (team `bilal-and-haffi`, project `bilal-minhas`); other branches get preview deploys. Check the deploy after pushing.
+- Before building anything large or token-heavy, ask the owner questions to pin down the design first, with a recommendation for each.
+- Record new decisions and leftover tasks in `PLAN.md`.
 
 ## Working with the owner
 

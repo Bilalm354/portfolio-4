@@ -1,6 +1,6 @@
 # bilalminhas.com
 
-My portfolio: a calm, fast, static site, with a 3D gallery mode and an in-browser AI guide on the way (see [PLAN.md](PLAN.md)).
+My portfolio: a fast, static site with an in-browser AI guide (Ask) and a 3D gallery mode. See [PLAN.md](PLAN.md) for the plan and [AGENTS.md](AGENTS.md) for how it all fits together.
 
 Next.js 16 (App Router, all pages prerendered) · React 19 · TypeScript · CSS Modules · Vitest · GitHub Actions · Vercel
 
