@@ -9,7 +9,7 @@ export const profile = {
   /** Short path on this site; next.config.ts redirects it to the PDF export of the CV Google Doc. */
   cv: "/cv",
   cvPdf: "https://docs.google.com/document/d/1FHzaHQE2R8jK0bv6rl2TZqD8Hq2swN-KYv-3TuFMG74/export?format=pdf",
-  headline: "I build reliable web and mobile apps with coding agents, and tests that keep them honest",
+  headline: "Full-stack and mobile engineer building TypeScript, React Native and AWS apps in consumer lending, using agentic development day to day",
   intro:
     "I've spent six years building web and mobile apps with TypeScript, React, React Native and AWS, mostly in fintech. At the moment I'm one of three developers on the MyNPF loan management app at Novuna Personal Finance. I like working closely with product and support teams, and I use agentic development with Claude Code and GitHub Copilot day to day.",
   about: [
