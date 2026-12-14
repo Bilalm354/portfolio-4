@@ -133,7 +133,7 @@ Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`
 |---|---|---|
 | **0. Planning** (this session) | This plan; project READMEs updated | done |
 | **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel | **done** (domain switch pending) |
-| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (86% right answer first, 97% in top 3 as of 14 December 2026; CI gates at 85% and 90%) |
+| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (89% right answer first, 94% in top 3 as of 14 December 2026; CI gates at 85% and 90%) |
 | **3. Gallery v1** | R3F gallery, one hall, click-to-travel, plaques, Ask drives the camera, fallbacks (design in §4) | **done**; v2 in §11 |
 | **4. Polish** | OG images, analytics (free tier, privacy-friendly), Lighthouse gate in CI, case-study pages | 1–2 weeks |
 | **Next** | See §11 | — |
@@ -195,7 +195,7 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
    - **Project cards:** add one result each (users, councils, size, load time). Done with facts from the CV and project pages. *Open:* Bin Day has no user or council count yet; give one and it goes on the card (`result` in `projects.ts`).
    - **Footer:** add a "Feedback" mailto link.
    - **Redirect `bilal-minhas.vercel.app`** to `www.bilalminhas.com` to avoid duplicate content. Done in `next.config.ts` (308, matched on host), next to the `/cv` redirect.
-   - **Ask evals:** back above 85% (14 December 2026): **89% right answer first**, 94% in the top 3 (86% and 97% after the later headline change; one question above the gate, so add or fix passages before content grows). Two changes: vectors are centred (0.3 × the mean passage vector taken away, so broad "About me" passages stop winning every question), and only projects keep their name in the embedded text. Keyword weight is now 0.25 and the "don't know" threshold 0.36 (same decline rates as before). The CI gate is now 85% / 90%. `ASK_DEBUG=1 npm run ask` lists the questions whose first answer is wrong and the score spread.
+   - **Ask evals:** back above 85% (14 December 2026): **89% right answer first**, 94% in the top 3 (still 89% after the later headline changes; "Has he worked with AWS?" now also accepts the intro, which names AWS, and the Ask contact passage says he is looking for a role). Two changes: vectors are centred (0.3 × the mean passage vector taken away, so broad "About me" passages stop winning every question), and only projects keep their name in the embedded text. Keyword weight is now 0.25 and the "don't know" threshold 0.36 (same decline rates as before). The CI gate is now 85% / 90%. `ASK_DEBUG=1 npm run ask` lists the questions whose first answer is wrong and the score spread.
 4. **"How I build" section** (on `/how-it-works` or its own page): the agentic workflow behind this site. Written plans, AGENTS.md, CI that gates on lint, types, tests and Ask evals. The repo is the proof.
 5. **Gallery v2** (done 14 December 2026; see §4 "Gallery v2")
    - **Rooms:** a lobby with the AI kiosk, then a **Projects room** and a **Work room**.
