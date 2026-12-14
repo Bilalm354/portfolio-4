@@ -9,7 +9,7 @@ export interface EvalCase {
 }
 
 export const evalCases: EvalCase[] = [
-  { question: "Has he worked with AWS?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-0", "skills-backend"] },
+  { question: "Has he worked with AWS?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-0", "role-novuna-personal-finance-full-stack-software-engineer-2", "skills-backend", "education"] },
   { question: "Any experience with event-driven systems or queues?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-0"] },
   { question: "Has he built mobile apps?", expect: ["role-novuna-personal-finance-mobile", "skills-frontend"] },
   { question: "How many users does his app have?", expect: ["role-novuna-personal-finance-mobile-full-stack-engineer-0", "about-intro"] },

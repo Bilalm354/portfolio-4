@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Project
 
-Bilal Minhas's portfolio, aimed at recruiters first (a 60-second skim) and engineers second, for **Software Engineer and AI Engineer** roles. Live at https://bilal-minhas.vercel.app; it will later move to bilalminhas.com. `PLAN.md` holds the plan, the phases, past decisions (§4 gallery, §10 handover) and the questions still open (§7, §8). Read it before starting new work, and update it when a decision changes.
+Bilal Minhas's portfolio, aimed at recruiters first (a 60-second skim) and engineers second, for **full-stack, mobile and AI engineering** roles. The owner's CV (Google Doc "BilalMinhasCV") is the source of truth for role, experience, skills and numbers: the site must not claim more than it does. Live at https://bilal-minhas.vercel.app; it will later move to bilalminhas.com. `PLAN.md` holds the plan, the phases, past decisions (§4 gallery, §10 handover) and the questions still open (§7, §8). Read it before starting new work, and update it when a decision changes.
 
 ### Stack
 
@@ -58,7 +58,7 @@ Crisp and minimalist. Light mode: white `#ffffff` with navy ink `#0d1b3e` and a 
 
 ### Voice
 
-Professional, precise and effective: a Software & AI Engineer who measures results. Avoid lines that read as rushed or hype. Plain British English, short sentences.
+Professional, precise and effective: a full-stack & mobile engineer who measures results. Avoid lines that read as rushed or hype. Plain British English, short sentences.
 
 ## Rules
 
