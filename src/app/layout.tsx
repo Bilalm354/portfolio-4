@@ -62,7 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <p>© {profile.name}</p>
             <p className="muted">
               <Link href="/how-it-works">How this site works</Link> ·{" "}
-              <a href="https://github.com/bilalm354/portfolio-4">Source</a>
+              <a href="https://github.com/bilalm354/portfolio-4">Source</a> ·{" "}
+              <a href={`mailto:${profile.email}?subject=${encodeURIComponent("Feedback on your site")}`}>Feedback</a>
             </p>
           </div>
         </footer>

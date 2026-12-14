@@ -109,7 +109,7 @@ Exhibits are generated from `src/content/` (projects, experience), so the hall, 
 |---|---|---|
 | **0. Planning** (this session) | This plan; project READMEs updated | done |
 | **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel | **done** (domain switch pending) |
-| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (85% right answer first, 94% in top 3) |
+| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (75% right answer first, 94% in top 3 as of 14 December 2026) |
 | **3. Gallery v1** | R3F gallery, one hall, click-to-travel, plaques, Ask drives the camera, fallbacks (design in §4) | **done**; v2 in §11 |
 | **4. Polish** | OG images, analytics (free tier, privacy-friendly), Lighthouse gate in CI, case-study pages | 1–2 weeks |
 | **Next** | See §11 | — |
@@ -157,25 +157,26 @@ Superseded by §11. Still true:
 
 The owner is applying for jobs now, so what a recruiter sees first comes first.
 
-1. **CV and links**
+1. **CV and links** (done 14 December 2026)
    - Add a `/cv` route that redirects to the Google Doc PDF export (§8), so the site has one clean URL and the owner only edits the Doc.
    - Add LinkedIn to `profile.ts`, the header or hero buttons, and the contact section.
-2. **Positioning**
+2. **Positioning** (done 14 December 2026: headline "I build reliable web and mobile apps with coding agents, and tests that keep them honest"; About has a "How I work with coding agents" paragraph; Skills "AI" became "AI-assisted development", from the CV; contact text no longer says AI engineering; 3 new Ask evals)
    - Role: **"Full-Stack & Mobile Software Engineer"**, matching the CV and LinkedIn.
    - New headline about agentic development, for example "I ship reliable software fast, using agentic development with tests that keep it honest." Remove "AI Engineer" wording.
    - Update the About text and `siteUrl` (`https://www.bilalminhas.com`, the primary domain), then add or update Ask eval questions (e.g. "Does he use AI agents?").
-3. **Regular site fixes**
+3. **Regular site fixes** (done 14 December 2026, except the one marked *open*)
    - **Experience:** group roles under each company (Novuna once, with three roles). Put a hairline divider between roles in the right-hand column only; keep full-width lines for sections.
    - **Skills:** move out of About into their own small grid.
    - **Dark-mode contrast:** text already passes (muted is 8.9:1 on cards), but `--line` is 1.5:1. Brighten lines and card borders, and make chip text and date labels a little larger.
-   - **Project cards:** add one result each (users, councils, size, load time).
+   - **Project cards:** add one result each (users, councils, size, load time). Done with facts from the CV and project pages. *Open:* Bin Day has no user or council count yet; give one and it goes on the card (`result` in `projects.ts`).
    - **Footer:** add a "Feedback" mailto link.
-   - **Redirect `bilal-minhas.vercel.app`** to `www.bilalminhas.com` to avoid duplicate content.
+   - **Redirect `bilal-minhas.vercel.app`** to `www.bilalminhas.com` to avoid duplicate content. Done in `next.config.ts` (308, matched on host), next to the `/cv` redirect.
+   - **Ask evals baseline was 73% right answer first, not 85%.** Now 75% first and 94% in the top 3. `ASK_DEBUG=1 npm run ask` lists every question whose first answer is wrong.
 4. **"How I build" section** (on `/how-it-works` or its own page): the agentic workflow behind this site. Written plans, AGENTS.md, CI that gates on lint, types, tests and Ask evals. The repo is the proof.
 5. **Gallery v2**
    - **Rooms:** a lobby with the AI kiosk, then a **Projects room** and a **Work room**.
    - **Screenshots:** retake at 2× (2048×1280, now 1024×640) and check each by eye.
-   - **Work exhibits:** replace the cubes with (a) **number walls**, big wall type such as "550,000 users", "40% less database load", "14 releases, zero downtime"; (b) **one symbolic object per role**, all generic (a blank phone for MyNPF, particles flowing through queues for the lending platform, a low-poly kitchen for Wren); (c) **tech-stack symbols** as simple navy marks. Words-only rule still applies: nothing from the real products.
+   - **Work exhibits:** replace the cubes with (a) **number walls**, big wall type such as "550,000 users", "£1.7B+ a year", "14 releases" (only numbers in the CV: "40% less database load" was removed in the CV pass); (b) **one symbolic object per role**, all generic (a blank phone for MyNPF, particles flowing through queues for the lending platform, a low-poly kitchen for Wren); (c) **tech-stack symbols** as simple navy marks. Words-only rule still applies: nothing from the real products.
    - **"Play it" link** to the live site on each project exhibit.
 6. **Checks**
    - The owner tries the gallery on real phones (iOS Safari, a mid-range Android).

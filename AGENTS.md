@@ -28,8 +28,9 @@ Next.js 16 (App Router, `cacheComponents`, every page prerendered), React 19, Ty
 
 | Path | What it is |
 |---|---|
-| `src/content/` | **All site content**, typed: `profile.ts` (name, role, headline, intro, about, email, links), `projects.ts` (`draft: true` hides one), `experience.ts` (newest first), `skills.ts`, `types.ts`. Edit these, not the pages |
-| `src/app/page.tsx` | Home: hero, Ask, projects, experience, about, contact |
+| `src/content/` | **All site content**, typed: `profile.ts` (name, role, headline, intro, about, email, links, `cv`), `projects.ts` (`draft: true` hides one), `experience.ts` (newest first), `skills.ts`, `types.ts`. Edit these, not the pages |
+| `src/app/page.tsx` | Home: hero, Ask, projects, experience (grouped by company), skills, about, contact |
+| `next.config.ts` | Redirects: `/cv` to the CV Google Doc's PDF export, and `bilal-minhas.vercel.app` to www.bilalminhas.com |
 | `src/app/projects/[slug]/` | Case-study page per project |
 | `src/app/how-it-works/` | How Ask works, with the latest eval scores |
 | `src/app/gallery/` | The 3D gallery route |
@@ -46,7 +47,7 @@ Next.js 16 (App Router, `cacheComponents`, every page prerendered), React 19, Ty
 
 ### Ask (in-browser AI)
 
-Semantic search with no server. `npm run ask` embeds every content passage with a small open model, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build (`npm run build` runs `ask` first). The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`; currently about 85% right answer first and 94% in the top 3. When content changes, add or update eval questions, as passage ids come from the content. `/how-it-works` imports `public/ask/evals.json`, so run `npm run ask` before `npm run typecheck`.
+Semantic search with no server. `npm run ask` embeds every content passage with a small open model, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build (`npm run build` runs `ask` first). The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`; currently about 75% right answer first and 94% in the top 3 (`ASK_DEBUG=1 npm run ask` lists the questions whose first answer is wrong). When content changes, add or update eval questions, as passage ids come from the content. `/how-it-works` imports `public/ask/evals.json`, so run `npm run ask` before `npm run typecheck`.
 
 ### Gallery (3D)
 

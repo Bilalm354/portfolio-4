@@ -86,35 +86,63 @@
   margin-bottom: 0.5rem;
 }
 
+.result {
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin-top: -0.25rem;
+  margin-bottom: 0.5rem;
+}
+
 .period {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-/* Experience */
-.timeline {
+/* Experience: one row per company, its roles stacked on the right with hairlines between them */
+.timeline,
+.roles {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  gap: 2.5rem;
 }
 
-.role {
+.timeline {
   display: grid;
-  grid-template-columns: 11rem 1fr;
-  gap: 0.25rem 2rem;
+  gap: 3rem;
+}
+
+.company {
+  display: grid;
+  grid-template-columns: 13rem 1fr;
+  gap: 0.75rem 2rem;
 }
 
 @media (max-width: 40rem) {
-  .role {
+  .company {
     grid-template-columns: 1fr;
   }
 }
 
-.roleTitle {
+.companyName {
   font-size: 1.35rem;
+}
+
+.role + .role {
+  margin-top: 1.75rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.roleTitle {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.roleMeta {
+  color: var(--muted);
 }
 
 .points {
@@ -130,15 +158,7 @@
 
 /* About */
 .about {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 2rem 4rem;
-}
-
-@media (max-width: 48rem) {
-  .about {
-    grid-template-columns: 1fr;
-  }
+  max-width: var(--measure);
 }
 
 .prose {
@@ -147,22 +167,33 @@
   gap: 1rem;
 }
 
-.skills {
+/* Skills */
+.skillGrid {
+  list-style: none;
+  padding: 0;
   margin: 0;
   display: grid;
-  align-content: start;
-  gap: 1.1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
 }
 
-.skills dt {
+.skillGroup {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.skillGroup h3 {
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 0.85rem;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
-}
-
-.skills dd {
-  margin: 0.2rem 0 0;
 }
 
 /* Contact */
@@ -190,4 +221,8 @@
   margin-top: 1.25rem;
   font-size: 0.95rem;
   color: var(--muted);
+}
+
+.roleMeta .period {
+  white-space: nowrap;
 }

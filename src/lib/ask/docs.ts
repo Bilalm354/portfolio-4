@@ -84,7 +84,7 @@ export function buildDocs(): AskDoc[] {
       source: "Skills",
       title: group.name,
       text: `${group.name}: ${group.items.join(", ")}.`,
-      href: "/#about",
+      href: "/#skills",
     });
   }
 
@@ -92,7 +92,7 @@ export function buildDocs(): AskDoc[] {
     id: "contact",
     source: "Contact",
     title: "How to get in touch",
-    text: `Email ${profile.email}. Open to full-stack, mobile and AI engineering roles. Code is on GitHub at ${profile.github}; LinkedIn at ${profile.linkedin}.`,
+    text: `Email ${profile.email}. Open to full-stack and mobile software engineering roles. CV at ${profile.siteUrl}${profile.cv}. Code is on GitHub at ${profile.github}; LinkedIn at ${profile.linkedin}.`,
     href: "/#contact",
   });
 

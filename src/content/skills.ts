@@ -14,7 +14,7 @@ export const skills: SkillGroup[] = [
     items: ["Jest / Vitest", "Playwright", "TestCafe", "GitHub Actions", "Bitbucket Pipelines", "Docker", "Splunk", "Release management", "Incident response"],
   },
   {
-    name: "AI",
-    items: ["Claude Code and GitHub Copilot (agentic development)", "LLM APIs (OpenAI, Gemini)", "Prompt and data design", "In-browser models"],
+    name: "AI-assisted development",
+    items: ["Claude Code", "GitHub Copilot", "Google Antigravity", "AGENTS.md and CLAUDE.md project instructions", "Markdown plans and hand-off prompts", "LLM APIs (OpenAI, Gemini)", "In-browser models"],
   },
 ];

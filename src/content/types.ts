@@ -17,6 +17,8 @@ export interface Project {
   period: string;
   /** Short paragraph that opens the project page. */
   summary: string;
+  /** One concrete result shown on the card, e.g. size, load time or users. Facts only. */
+  result?: string;
   stack: string[];
   highlights: Highlight[];
   live?: Link;

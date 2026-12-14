@@ -3,8 +3,20 @@ import { experience } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
 import { skills } from "@/content/skills";
+import type { Role } from "@/content/types";
 import Ask from "@/components/Ask";
 import styles from "./home.module.css";
+
+/** Consecutive roles at the same company, so each company is shown once. */
+const companies = experience.reduce<{ company: string; roles: Role[] }[]>((groups, role) => {
+  const last = groups.at(-1);
+  if (last?.company === role.company) last.roles.push(role);
+  else groups.push({ company: role.company, roles: [role] });
+  return groups;
+}, []);
+
+/** "Jun 2022 – now" from the oldest role's start and the newest role's end. */
+const span = (roles: Role[]) => `${roles.at(-1)!.period.split(" – ")[0]} – ${roles[0].period.split(" – ")[1]}`;
 
 export default function Home() {
   return (
@@ -20,6 +32,9 @@ export default function Home() {
         <div className="actions">
           <a className="button primary" href={`mailto:${profile.email}`}>
             Get in touch
+          </a>
+          <a className="button" href={profile.cv}>
+            CV
           </a>
           <a className="button" href={profile.github}>
             GitHub
@@ -52,6 +67,7 @@ export default function Home() {
                 </Link>
               </h3>
               <p className={styles.tagline}>{project.tagline}</p>
+              {project.result && <p className={styles.result}>{project.result}</p>}
               <ul className="tags" aria-label="Tech stack">
                 {project.stack.slice(0, 4).map((tech) => (
                   <li key={tech}>{tech}</li>
@@ -68,23 +84,48 @@ export default function Home() {
           <p className="muted">Six years of production software.</p>
         </div>
         <ol className={styles.timeline}>
-          {experience.map((role) => (
-            <li key={`${role.company}-${role.period}`} className={styles.role}>
-              <p className={styles.period}>{role.period}</p>
-              <div>
-                <h3 className={styles.roleTitle}>{role.title}</h3>
-                <p className="muted">
-                  {role.company} · {role.product}
-                </p>
-                <ul className={styles.points}>
-                  {role.points.map((point) => (
-                    <li key={point}>{point}</li>
-                  ))}
-                </ul>
+          {companies.map(({ company, roles }) => (
+            <li key={company + roles[0].period} className={styles.company}>
+              <div className={styles.companyHead}>
+                <h3 className={styles.companyName}>{company}</h3>
+                <p className={styles.period}>{span(roles)}</p>
               </div>
+              <ol className={styles.roles}>
+                {roles.map((role) => (
+                  <li key={role.period} className={styles.role}>
+                    <h4 className={styles.roleTitle}>{role.title}</h4>
+                    <p className={styles.roleMeta}>
+                      {role.product} · <span className={styles.period}>{role.period}</span>
+                    </p>
+                    <ul className={styles.points}>
+                      {role.points.map((point) => (
+                        <li key={point}>{point}</li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
             </li>
           ))}
         </ol>
+      </section>
+
+      <section id="skills" className={`container ${styles.section}`} aria-labelledby="skills-title">
+        <div className={styles.sectionHead}>
+          <h2 id="skills-title">Skills</h2>
+        </div>
+        <ul className={styles.skillGrid}>
+          {skills.map((group) => (
+            <li key={group.name} className={styles.skillGroup}>
+              <h3>{group.name}</h3>
+              <ul className="tags">
+                {group.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section id="about" className={`container ${styles.section}`} aria-labelledby="about-title">
@@ -102,25 +143,20 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          <dl className={styles.skills}>
-            {skills.map((group) => (
-              <div key={group.name}>
-                <dt>{group.name}</dt>
-                <dd>{group.items.join(", ")}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </section>
 
       <section id="contact" className={`container ${styles.section} ${styles.contact}`} aria-labelledby="contact-title">
         <h2 id="contact-title">Say hello</h2>
         <p className="muted">
-          I&apos;m open to full-stack, mobile and AI engineering roles. Email is the best way to reach me.
+          I&apos;m open to full-stack and mobile software engineering roles. Email is the best way to reach me.
         </p>
         <div className="actions">
           <a className="button primary" href={`mailto:${profile.email}`}>
             {profile.email}
+          </a>
+          <a className="button" href={profile.cv}>
+            CV (PDF)
           </a>
           <a className="button" href={profile.github}>
             GitHub
