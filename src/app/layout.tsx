@@ -11,7 +11,7 @@ const serif = Newsreader({
   style: ["normal", "italic"],
 });
 
-const description = `${profile.name}, ${profile.role.toLowerCase()}. ${profile.headline}`;
+const description = `${profile.name}, ${profile.role.toLowerCase()}. ${profile.headline}.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(profile.siteUrl),

@@ -6,7 +6,7 @@ export const profile = {
   github: "https://github.com/bilalm354",
   linkedin: "https://www.linkedin.com/in/bilal-minhas-29380b168",
   siteUrl: "https://www.bilalminhas.com",
-  headline: "I'm a software engineer who enjoys building useful, reliable apps.",
+  headline: "I'm a software engineer who enjoys building useful, reliable apps",
   intro:
     "I've spent six years building web and mobile apps with TypeScript, React, React Native and AWS, mostly in fintech. At the moment I'm one of three developers on the MyNPF loan management app at Novuna Personal Finance. I like working closely with product and support teams, and I use tools like Claude Code and GitHub Copilot day to day.",
   about: [
