@@ -58,7 +58,7 @@ Crisp and minimalist. Light mode: white `#ffffff` with navy ink `#0d1b3e` and a 
 
 ### Voice
 
-Professional, precise and effective: a full-stack & mobile engineer who measures results. Avoid lines that read as rushed or hype. Plain British English, short sentences.
+Modest, friendly and professional. Let the facts speak; no boasting or hype, which isn't the owner's personality. Avoid lines that read as rushed. Plain British English, short sentences.
 
 ## Rules
 
