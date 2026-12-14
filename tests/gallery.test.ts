@@ -29,15 +29,15 @@ const roomOf = (id: string) => rooms.find((r) => r.id === id)!;
 const inside = (room: Room, [x, , z]: Vec3) => x >= room.x[0] && x <= room.x[1] && z >= room.z[0] && z <= room.z[1];
 
 describe("gallery exhibits", () => {
-  it("tours the lobby, every project, every product worked on, then the AI kiosk", () => {
+  it("tours the lobby, every product worked on, every project, then the AI kiosk", () => {
     expect(exhibits[0].kind).toBe("intro");
     expect(exhibits.at(-1)?.kind).toBe("ai");
     expect(exhibits.filter((e) => e.kind === "project")).toHaveLength(projects.length);
     expect(exhibits.filter((e) => e.kind === "work")).toHaveLength(groupRoles(experience).length);
     expect(exhibits.map((e) => e.room).filter((r, i, all) => r !== all[i - 1])).toEqual([
       "lobby",
-      "projects",
       "work",
+      "projects",
       "lobby",
     ]);
   });
@@ -104,7 +104,7 @@ describe("gallery exhibits", () => {
   });
 
   it("drops a doorway the walk is already standing in", () => {
-    const path = walkPath(rooms, "projects", "lobby", [-6.5, 1.6, -1.6], [0, 1.6, 6]);
+    const path = walkPath(rooms, "projects", "lobby", [6.5, 1.6, -1.6], [0, 1.6, 6]);
     expect(path).toHaveLength(3);
     expect(pathLength([[0, 0, 0], [3, 0, 4]])).toBe(5);
   });

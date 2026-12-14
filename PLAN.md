@@ -123,10 +123,12 @@ Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`
 | Camera | **Quick and head-on.** Within a room, a 0.55–1.3 s slide that ends square-on, with the exhibit framed to fill the space between the tabs and the caption (`VIEW` in `Scene.tsx`, measured from the DOM). Changing room is a **fade-cut** of about 0.4 s; no more walks through doorways (`transitionBetween`) |
 | Exhibits | The tiny plaques that repeated the card text are gone. Project frames are bigger (4 × 2.5 m) and at eye level (`FRAME_Y`) |
 | Hover labels | With a mouse, a small label by the pointer says what a click does ("Bin Day", "Step closer", "Go into Work", "Back to the lobby") |
-| Guided tour | **Take the tour** (top right, and on the lobby caption) moves through every stop, resting 7 s at each with a thin progress bar. Anything the visitor does stops it |
+| Guided tour | ~~**Take the tour** autoplay~~: built, then removed at the owner's request |
 | Resolution | Canvas textures drawn at 2× (number walls 1.5×), anisotropy 16, DPR up to 2.5, smoother curved geometry, 1024 px contact shadows, screenshots retaken at **2560 × 1600** |
 
 *Open:* the owner tries it on a real phone. Ideas not taken this round: a mini-map, bigger number walls.
+
+**Later the same day:** the owner removed **Take the tour** (didn't like it), and **professional work now comes before projects**: the Work room moved to the left, the tabs read Lobby · Work · Projects · Ask, and the tour goes lobby → Work → Projects → kiosk. A project permission rule in `.claude/settings.json` lets Claude squash-merge PRs without a prompt.
 
 ## 5. Content inventory (first drafts)
 

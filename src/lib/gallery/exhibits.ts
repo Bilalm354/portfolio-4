@@ -44,7 +44,7 @@ export interface Exhibit {
 
 /**
  * Rooms are boxes on the floor plan. The lobby is at the front (+z); the Projects and Work rooms
- * sit behind it, side by side, each reached through one doorway in the lobby's back wall (z = 0).
+ * sit behind it, side by side (Work on the left), each reached through one doorway in the lobby's back wall (z = 0).
  */
 export interface Room {
   id: RoomId;
@@ -94,7 +94,7 @@ function introExhibit(): Exhibit {
     eyebrow: "Gallery",
     title: profile.name,
     subtitle: profile.role,
-    body: [profile.headline, "Pick a room from the tabs at the top, or take the tour. Click anything in the rooms to go to it."],
+    body: [profile.headline, "Pick a room from the tabs at the top, or step through with the arrows. Click anything in the rooms to go to it."],
     tags: [],
     links: [],
     position: [0, 0, LOBBY_DEPTH - 1],
@@ -104,9 +104,13 @@ function introExhibit(): Exhibit {
   };
 }
 
+/** A side room's tour starts down its outer wall: the left one for the room on the left. */
+const startsLeft = (room: Room) => room.x[0] < 0;
+
 function projectExhibits(room: Room): Exhibit[] {
   return projects.map((project, i) => {
-    const { firstWall: left, slot } = wallSlot(i, projects.length);
+    const { firstWall, slot } = wallSlot(i, projects.length);
+    const left = firstWall === startsLeft(room);
     const z = -FIRST_STOP - slot * PROJECT_SPACING;
     const x = left ? room.x[0] + WALL_INSET : room.x[1] - WALL_INSET;
     const links: ExhibitLink[] = [{ label: "Read the case study", href: `/projects/${project.slug}` }];
@@ -152,8 +156,8 @@ function workExhibits(room: Room): Exhibit[] {
   const groups = groupRoles(experience);
   return groups.map((roles, i) => {
     const [latest] = roles;
-    // The Work room is on the right, so its tour starts down the right-hand wall.
-    const { firstWall: right, slot } = wallSlot(i, groups.length);
+    const { firstWall, slot } = wallSlot(i, groups.length);
+    const right = firstWall !== startsLeft(room);
     const wallX = right ? room.x[1] : room.x[0];
     const facing = right ? -1 : 1;
     const plinthX = wallX + facing * 1.9;
@@ -208,26 +212,29 @@ function aiExhibit(): Exhibit {
 
 const depthFor = (stops: number, spacing: number) => FIRST_STOP + Math.max(0, stops - 1) * spacing + 5;
 
-/** The whole gallery: rooms, then every stop on the tour (lobby, Projects room, Work room, back to the kiosk). */
+/**
+ * The whole gallery: rooms, then every stop on the tour (lobby, Work room, Projects room, back to
+ * the kiosk). Professional work comes first, so the Work room is on the left.
+ */
 export function buildGallery(): Gallery {
-  const projectsRoom: Room = {
-    id: "projects",
-    name: "Projects",
-    x: [-ROOM_WIDTH, 0],
-    z: [-depthFor(Math.ceil(projects.length / 2), PROJECT_SPACING), 0],
-    doorX: -ROOM_WIDTH / 2,
-  };
   const workRoom: Room = {
     id: "work",
     name: "Work",
-    x: [0, ROOM_WIDTH],
+    x: [-ROOM_WIDTH, 0],
     z: [-depthFor(Math.ceil(groupRoles(experience).length / 2), WORK_SPACING), 0],
+    doorX: -ROOM_WIDTH / 2,
+  };
+  const projectsRoom: Room = {
+    id: "projects",
+    name: "Projects",
+    x: [0, ROOM_WIDTH],
+    z: [-depthFor(Math.ceil(projects.length / 2), PROJECT_SPACING), 0],
     doorX: ROOM_WIDTH / 2,
   };
   const lobby: Room = { id: "lobby", name: "Lobby", x: [-ROOM_WIDTH, ROOM_WIDTH], z: [0, LOBBY_DEPTH] };
   return {
-    rooms: [lobby, projectsRoom, workRoom],
-    exhibits: [introExhibit(), ...projectExhibits(projectsRoom), ...workExhibits(workRoom), aiExhibit()],
+    rooms: [lobby, workRoom, projectsRoom],
+    exhibits: [introExhibit(), ...workExhibits(workRoom), ...projectExhibits(projectsRoom), aiExhibit()],
   };
 }
 
@@ -302,8 +309,8 @@ export function transitionBetween(from: Exhibit, to: Exhibit): Transition {
 export type Tab = "lobby" | "projects" | "work" | "ask";
 export const TABS: { id: Tab; label: string }[] = [
   { id: "lobby", label: "Lobby" },
-  { id: "projects", label: "Projects" },
   { id: "work", label: "Work" },
+  { id: "projects", label: "Projects" },
   { id: "ask", label: "Ask" },
 ];
 
