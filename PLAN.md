@@ -6,10 +6,10 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 
 | | Decision |
 |---|---|
-| Target roles | Software Engineer, AI Engineer |
+| Target roles | Full-stack & mobile Software Engineer, AI Engineer |
 | Main audience | Recruiters (60-second skim), then engineers who dig deeper |
 | Feel | Clean, minimalist, crisp. Light mode: white with navy text and accents. Dark mode: navy with white text and accents (December 2026) |
-| Message | Software & AI engineer: precise, effective, measured; AI used where it measurably helps (hero rewritten December 2026) |
+| Message | Full-stack & mobile engineer, modest and friendly in tone; facts match the CV (14 December 2026) |
 | Running cost | **£0.** No paid APIs, no server-side LLM, nothing anyone can abuse to run up a bill |
 | Time | About 3 hours a week. Not urgent, but a working site soon |
 | Professional work | Words only: no screenshots, diagrams or code from Novuna or Wren |
@@ -143,7 +143,7 @@ Stack: Next.js (App Router, static export where possible), TypeScript, CSS Modul
 
 Decisions made without you, which you can overturn:
 
-- **Hero headline and role:** "I build precise, effective software, with AI where it measurably helps.", under the role "Software & AI Engineer". The intro mentions working with product and support teams and measuring what matters. Edit `src/content/profile.ts` to change it.
+- **Content follows the CV (14 December 2026):** the Google Doc "BilalMinhasCV" is the source of truth. Role "Full-Stack & Mobile Software Engineer", headline "I'm a software engineer who enjoys building useful, reliable apps" (no full stop; toned down: the owner wants a modest, friendly voice, not boastful), intro, experience (Wren now split into two roles), skills and education were rewritten from it, and a LinkedIn button was added. Claims not in the CV ("architected", "led", "40% less database load") were removed. When the CV changes, update `src/content/` to match. Never copy the phone number from it.
 - **Colours:** light mode is white `#ffffff` with navy ink `#0d1b3e` and a navy accent `#1a3470`. Dark mode is navy `#0b1733` with white text and white primary buttons. The 3D gallery is always light, with the navy accent. Tokens are at the top of `src/app/globals.css`.
 - **The gallery's nav link is hidden below 392 px wide** so the nav fits. The hero still links to it.
 - **Gallery screenshots** are committed WebPs from `npm run gallery:shots`. The script swaps the second TwoWay traveller's name for "Sam" and removes phone numbers. Re-run it when a project's look changes, and check the images before committing.

@@ -92,7 +92,7 @@ export function buildDocs(): AskDoc[] {
     id: "contact",
     source: "Contact",
     title: "How to get in touch",
-    text: `Email ${profile.email}. Open to software and AI engineering roles. Code is on GitHub at ${profile.github}.`,
+    text: `Email ${profile.email}. Open to full-stack, mobile and AI engineering roles. Code is on GitHub at ${profile.github}; LinkedIn at ${profile.linkedin}.`,
     href: "/#contact",
   });
 

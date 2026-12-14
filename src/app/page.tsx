@@ -24,6 +24,9 @@ export default function Home() {
           <a className="button" href={profile.github}>
             GitHub
           </a>
+          <a className="button" href={profile.linkedin}>
+            LinkedIn
+          </a>
         </div>
         <p className={styles.galleryLink}>
           <Link href="/gallery">Or walk through my work in a 3D gallery →</Link>
@@ -113,7 +116,7 @@ export default function Home() {
       <section id="contact" className={`container ${styles.section} ${styles.contact}`} aria-labelledby="contact-title">
         <h2 id="contact-title">Say hello</h2>
         <p className="muted">
-          I&apos;m open to software and AI engineering roles. Email is the best way to reach me.
+          I&apos;m open to full-stack, mobile and AI engineering roles. Email is the best way to reach me.
         </p>
         <div className="actions">
           <a className="button primary" href={`mailto:${profile.email}`}>
@@ -121,6 +124,9 @@ export default function Home() {
           </a>
           <a className="button" href={profile.github}>
             GitHub
+          </a>
+          <a className="button" href={profile.linkedin}>
+            LinkedIn
           </a>
         </div>
       </section>
