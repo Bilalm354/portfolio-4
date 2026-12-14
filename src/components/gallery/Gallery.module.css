@@ -26,6 +26,21 @@
   touch-action: pan-y;
 }
 
+/* Dips the hall to its wall colour while the camera jumps, instead of swinging it round. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: #f4f5f8;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s ease-out;
+}
+
+.veil[data-on] {
+  opacity: 1;
+  transition: opacity 0.22s ease-in;
+}
+
 .loading {
   position: absolute;
   inset: 0;
@@ -68,6 +83,11 @@
   color: var(--ink);
 }
 
+.topActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .back {
   composes: panel;
   padding: 0.5rem 1rem;
@@ -89,8 +109,132 @@
   gap: 0.6rem;
 }
 
+.card {
+  animation: cardIn 0.3s ease-out;
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
+
 .title {
   font-size: 1.6rem;
+}
+
+/* Projects on the left and Work on the right, like the rooms themselves. Wide screens only. */
+.rails {
+  display: none;
+}
+
+.list {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.list ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.listTitle,
+.stop {
+  font: inherit;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 0.5rem;
+  width: 100%;
+}
+
+.listTitle {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0.35rem 0.6rem;
+}
+
+.listTitle[data-here] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.stop {
+  font-size: 0.92rem;
+  padding: 0.4rem 0.6rem;
+  border-left: 2px solid transparent;
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.listTitle:hover,
+.stop:hover {
+  background: var(--accent-soft);
+}
+
+.stop[aria-current] {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.railLeft,
+.railRight {
+  composes: panel;
+  position: absolute;
+  top: 4.75rem;
+  width: 16.5rem;
+  padding: 0.5rem;
+}
+
+.railLeft {
+  left: 1.5rem;
+}
+
+.railRight {
+  right: 1rem;
+}
+
+.menu {
+  composes: panel;
+  position: absolute;
+  top: 4.5rem;
+  right: 0.75rem;
+  width: min(20rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 10rem);
+  overflow: auto;
+  padding: 0.5rem;
+  z-index: 2;
+  display: grid;
+  gap: 0.5rem;
+}
+
+@media (min-width: 64rem) and (min-height: 38rem) {
+  .rails {
+    display: block;
+  }
+
+  .menuButton,
+  .menu {
+    display: none;
+  }
+
+  .card {
+    max-height: calc(100% - 23rem);
+  }
 }
 
 .subtitle {
@@ -193,6 +337,7 @@
   bottom: 5.5rem;
   width: min(30rem, calc(100% - 2rem));
   overflow: auto;
+  z-index: 2;
   padding: 1.25rem;
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDocs } from "@/lib/ask/docs";
 import { evalCases } from "@/lib/ask/evals";
-import { cosine, keywordScore, rankByKeywords, tokenize, type IndexedDoc } from "@/lib/ask/rank";
+import { centre, cosine, keywordScore, meanVector, rankByKeywords, tokenize, type IndexedDoc } from "@/lib/ask/rank";
 
 const docs = buildDocs();
 
@@ -44,5 +44,20 @@ describe("ranking", () => {
     const indexed: IndexedDoc[] = docs.map((d) => ({ ...d, vector: [] }));
     const [top] = rankByKeywords("kart racer replays", indexed);
     expect(top.doc.id).toMatch(/^project-kart-racer-3/);
+  });
+});
+
+describe("ask centring", () => {
+  it("removes part of the shared direction and keeps vectors unit length", () => {
+    const vectors = [
+      [0.8, 0.6],
+      [0.6, 0.8],
+    ];
+    const mean = meanVector(vectors);
+    expect(mean).toEqual([0.7, 0.7]);
+    const [a, b] = vectors.map((v) => centre(v, mean));
+    expect(Math.hypot(...a)).toBeCloseTo(1);
+    // The two passages are told apart more clearly once the shared part is gone.
+    expect(cosine(a, b)).toBeLessThan(cosine(vectors[0], vectors[1]));
   });
 });

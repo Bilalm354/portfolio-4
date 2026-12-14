@@ -99,5 +99,9 @@ export function buildDocs(): AskDoc[] {
   return docs;
 }
 
-/** The text that gets embedded: the source and title give a short passage its context. */
-export const embeddingText = (doc: AskDoc) => `${doc.source}. ${doc.title}. ${doc.text}`;
+/**
+ * The text that gets embedded. The title gives a short passage its context; a project's name does
+ * too, but a company or section name ("About", "Skills") only pulls unrelated questions towards it.
+ */
+export const embeddingText = (doc: AskDoc) =>
+  doc.id.startsWith("project-") ? `${doc.source}. ${doc.title}. ${doc.text}` : `${doc.title}. ${doc.text}`;

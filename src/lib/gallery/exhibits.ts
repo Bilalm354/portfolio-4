@@ -69,9 +69,16 @@ const LOBBY_DEPTH = 11;
 const WALL_INSET = 0.08;
 const PROJECT_SPACING = 6.5;
 const WORK_SPACING = 4.5;
-/** Waypoints either side of a doorway, so the camera walks through it rather than through a wall. */
-const DOOR_LOBBY_Z = 2.8;
-const DOOR_ROOM_Z = -1.6;
+
+/**
+ * Where the i-th of n exhibits hangs: down the first wall (away from the door), then back along
+ * the other. Neighbours on the tour then share a wall, so moving between them is a short slide
+ * with no turn, and only the one turn across the room needs a fade.
+ */
+export function wallSlot(i: number, n: number): { firstWall: boolean; slot: number } {
+  const perWall = Math.ceil(n / 2);
+  return i < perWall ? { firstWall: true, slot: i } : { firstWall: false, slot: 2 * perWall - 1 - i };
+}
 
 function introExhibit(): Exhibit {
   return {
@@ -81,7 +88,7 @@ function introExhibit(): Exhibit {
     eyebrow: "Gallery",
     title: profile.name,
     subtitle: profile.role,
-    body: [profile.headline, "Walk through with the arrows, swipe, or click an exhibit."],
+    body: [profile.headline, "Walk through with the arrows or a swipe, or go straight to Projects or Work."],
     tags: [],
     links: [],
     position: [0, 0, LOBBY_DEPTH - 1],
@@ -93,8 +100,8 @@ function introExhibit(): Exhibit {
 
 function projectExhibits(room: Room): Exhibit[] {
   return projects.map((project, i) => {
-    const left = i % 2 === 0;
-    const z = -4 - Math.floor(i / 2) * PROJECT_SPACING;
+    const { firstWall: left, slot } = wallSlot(i, projects.length);
+    const z = -4 - slot * PROJECT_SPACING;
     const x = left ? room.x[0] + WALL_INSET : room.x[1] - WALL_INSET;
     const centre = (room.x[0] + room.x[1]) / 2;
     const links: ExhibitLink[] = [{ label: "Read the case study", href: `/projects/${project.slug}` }];
@@ -136,14 +143,15 @@ export function yearsOf(roles: Role[]): string {
 }
 
 function workExhibits(room: Room): Exhibit[] {
-  return groupRoles(experience).map((roles, i) => {
+  const groups = groupRoles(experience);
+  return groups.map((roles, i) => {
     const [latest] = roles;
-    // The first exhibit faces you on the right as you come in, then they alternate.
-    const right = i % 2 === 0;
+    // The Work room is on the right, so its tour starts down the right-hand wall.
+    const { firstWall: right, slot } = wallSlot(i, groups.length);
     const wallX = right ? room.x[1] : room.x[0];
     const facing = right ? -1 : 1;
     const plinthX = wallX + facing * 1.9;
-    const z = -4 - i * WORK_SPACING;
+    const z = -4 - slot * WORK_SPACING;
     const centre = (room.x[0] + room.x[1]) / 2;
     return {
       id: `work-${i}`,
@@ -207,7 +215,7 @@ export function buildGallery(): Gallery {
     id: "work",
     name: "Work",
     x: [0, ROOM_WIDTH],
-    z: [-depthFor(groupRoles(experience).length, WORK_SPACING), 0],
+    z: [-depthFor(Math.ceil(groupRoles(experience).length / 2), WORK_SPACING), 0],
     doorX: ROOM_WIDTH / 2,
   };
   const lobby: Room = { id: "lobby", name: "Lobby", x: [-ROOM_WIDTH, ROOM_WIDTH], z: [0, LOBBY_DEPTH] };
@@ -233,18 +241,25 @@ export function clampToRoom(room: Room, [x, y, z]: Vec3, margin = 0.35): Vec3 {
   return [clamp(x, room.x), y, clamp(z, room.z)];
 }
 
+export type Transition = "glide" | "fade";
+
+/** How far the camera turns between two stops, in radians, looking across the floor. */
+export function turnBetween(from: Exhibit, to: Exhibit): number {
+  const heading = ({ camera }: Exhibit) =>
+    Math.atan2(camera.target[0] - camera.position[0], camera.target[2] - camera.position[2]);
+  const d = Math.abs(heading(from) - heading(to)) % (2 * Math.PI);
+  return d > Math.PI ? 2 * Math.PI - d : d;
+}
+
 /**
- * The points the camera passes through to get from one place to another. Rooms only connect
- * through the lobby, so a trip between them goes out of one doorway and in through the other.
+ * Short moves that keep facing the same way glide; anything else (another room, turning round,
+ * a long trip) dips to the wall colour and back, which is calmer than swinging the camera.
  */
-export function travelPath(rooms: Room[], from: Vec3, to: Vec3): Vec3[] {
-  const start = roomAt(rooms, from);
-  const end = roomAt(rooms, to);
-  if (start.id === end.id) return [from, to];
-  const via: Vec3[] = [];
-  if (start.doorX !== undefined) via.push([start.doorX, EYE, DOOR_ROOM_Z], [start.doorX, EYE, DOOR_LOBBY_Z]);
-  if (end.doorX !== undefined) via.push([end.doorX, EYE, DOOR_LOBBY_Z], [end.doorX, EYE, DOOR_ROOM_Z]);
-  return [from, ...via, to];
+export function transitionBetween(from: Exhibit, to: Exhibit): Transition {
+  if (from.room !== to.room) return "fade";
+  const [ax, , az] = from.camera.position;
+  const [bx, , bz] = to.camera.position;
+  return turnBetween(from, to) <= Math.PI / 4 && Math.hypot(ax - bx, az - bz) <= 9 ? "glide" : "fade";
 }
 
 /** The exhibit an Ask answer comes from, if it has one. */

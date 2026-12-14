@@ -4,10 +4,7 @@ import { ContactShadows, RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, Suspense, useEffect, useMemo, useRef } from "react";
 import {
-  CatmullRomCurve3,
-  type Curve,
   type Group,
-  LineCurve3,
   type Mesh,
   type MeshStandardMaterial,
   type PerspectiveCamera,
@@ -18,7 +15,6 @@ import {
   DOOR,
   type Exhibit,
   type Room,
-  travelPath,
   type Vec3,
   WALL_HEIGHT,
 } from "@/lib/gallery/exhibits";
@@ -30,6 +26,8 @@ interface SceneProps {
   index: number;
   onSelect: (index: number) => void;
   reducedMotion: boolean;
+  /** Jump straight to the stop (the screen is faded out while it happens). */
+  instant: boolean;
 }
 
 /** The width of each kind of exhibit that must fit on screen, in metres. */
@@ -43,7 +41,7 @@ function cardInset(width: number, height: number) {
 
 type Select = (event: ThreeEvent<MouseEvent>) => void;
 
-export default function Scene({ rooms, exhibits, index, onSelect, reducedMotion }: SceneProps) {
+export default function Scene({ rooms, exhibits, index, onSelect, reducedMotion, instant }: SceneProps) {
   const lobby = rooms.find((r) => r.id === "lobby")!;
   return (
     <Canvas
@@ -96,7 +94,7 @@ export default function Scene({ rooms, exhibits, index, onSelect, reducedMotion 
           />
         ))}
       </Suspense>
-      <CameraRig rooms={rooms} stop={exhibits[index]} reducedMotion={reducedMotion} />
+      <CameraRig rooms={rooms} stop={exhibits[index]} reducedMotion={reducedMotion} instant={instant} />
     </Canvas>
   );
 }
@@ -483,31 +481,36 @@ function Kiosk({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select }) {
   );
 }
 
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-const smoothstep = (a: number, b: number, t: number) => {
-  const x = Math.max(0, Math.min(1, (t - a) / (b - a)));
-  return x * x * (3 - 2 * x);
-};
+/** Gentle at both ends, with no sudden pull. */
+const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
-interface Trip {
-  curve: Curve<Vector3>;
+interface Glide {
+  from: Vector3;
   fromLook: Vector3;
-  /** Through a doorway: look ahead along the way, then turn to the exhibit. */
-  throughDoor: boolean;
   t: number;
   duration: number;
 }
 
 /**
- * Walks the camera to the current stop, through doorways when it changes room, and pulls back
- * on narrow screens so the exhibit fits.
+ * Moves the camera to the current stop: a short, straight glide along a wall, or an instant
+ * jump while the gallery is faded out. Pulls back on narrow screens so the exhibit fits.
  */
-function CameraRig({ rooms, stop, reducedMotion }: { rooms: Room[]; stop: Exhibit; reducedMotion: boolean }) {
+function CameraRig({
+  rooms,
+  stop,
+  reducedMotion,
+  instant,
+}: {
+  rooms: Room[];
+  stop: Exhibit;
+  reducedMotion: boolean;
+  instant: boolean;
+}) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const { width, height } = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const look = useRef<Vector3 | null>(null);
-  const trip = useRef<Trip | null>(null);
+  const glide = useRef<Glide | null>(null);
   const inset = cardInset(width, height);
   const aspect = (width - inset.x) / height;
 
@@ -530,49 +533,34 @@ function CameraRig({ rooms, stop, reducedMotion }: { rooms: Room[]; stop: Exhibi
   }, [stop, aspect, camera.fov, rooms]);
 
   useEffect(() => {
-    if (!look.current || reducedMotion) {
+    if (!look.current || reducedMotion || instant) {
       camera.position.copy(goal.position);
       look.current = goal.target.clone();
       camera.lookAt(look.current);
-      trip.current = null;
+      glide.current = null;
       invalidate();
       return;
     }
-    const points = travelPath(rooms, camera.position.toArray() as Vec3, goal.position.toArray() as Vec3).map(
-      (p) => new Vector3(...p),
-    );
-    const curve =
-      points.length > 2 ? new CatmullRomCurve3(points, false, "centripetal") : new LineCurve3(points[0], points[1]);
-    const length = curve.getLength();
-    trip.current = {
-      curve,
+    const distance = camera.position.distanceTo(goal.position);
+    glide.current = {
+      from: camera.position.clone(),
       fromLook: look.current.clone(),
-      throughDoor: points.length > 2,
       t: 0,
-      duration: Math.min(4.5, Math.max(1, 0.8 + length / 3.2)),
+      duration: Math.min(1.2, Math.max(0.6, 0.5 + distance * 0.09)),
     };
     invalidate();
-  }, [goal, reducedMotion, camera, invalidate, rooms]);
+  }, [goal, reducedMotion, instant, camera, invalidate]);
 
   useFrame((_, delta) => {
-    const current = trip.current;
+    const current = glide.current;
     if (!current || !look.current) return;
-    current.t = Math.min(1, current.t + Math.min(delta, 0.1) / current.duration);
-    const e = easeInOut(current.t);
-    camera.position.copy(current.curve.getPointAt(e));
-    if (current.throughDoor) {
-      const ahead = current.curve.getPointAt(Math.min(1, e + 0.12));
-      ahead.y = camera.position.y;
-      look.current
-        .copy(current.fromLook)
-        .lerp(ahead, smoothstep(0, 0.2, e))
-        .lerp(goal.target, smoothstep(0.6, 1, e));
-    } else {
-      look.current.lerpVectors(current.fromLook, goal.target, e);
-    }
+    current.t = Math.min(1, current.t + Math.min(delta, 0.05) / current.duration);
+    const e = easeInOutSine(current.t);
+    camera.position.lerpVectors(current.from, goal.position, e);
+    look.current.lerpVectors(current.fromLook, goal.target, e);
     camera.lookAt(look.current);
     if (current.t < 1) invalidate();
-    else trip.current = null;
+    else glide.current = null;
   });
 
   return null;

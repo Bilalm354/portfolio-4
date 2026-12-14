@@ -8,8 +8,10 @@ import {
   groupRoles,
   type Room,
   roomAt,
-  travelPath,
+  transitionBetween,
+  turnBetween,
   type Vec3,
+  wallSlot,
   yearsOf,
 } from "@/lib/gallery/exhibits";
 import { assessSupport } from "@/lib/gallery/support";
@@ -45,21 +47,30 @@ describe("gallery exhibits", () => {
     }
   });
 
-  it("walks between rooms only through doorways", () => {
-    for (const from of exhibits) {
-      for (const to of exhibits) {
-        const path = travelPath(rooms, from.camera.position, to.camera.position);
-        for (let i = 1; i < path.length; i++) {
-          const [a, b] = [path[i - 1], path[i]];
-          // A step that crosses the wall line z = 0 must do so straight through a doorway.
-          if (Math.sign(a[2]) !== Math.sign(b[2])) {
-            expect(a[0], `${from.id} → ${to.id}`).toBe(b[0]);
-            const door = rooms.find((r) => r.doorX === a[0]);
-            expect(door, `${from.id} → ${to.id}`).toBeDefined();
-          }
-        }
-      }
+  it("hangs exhibits down one wall and back along the other", () => {
+    expect([0, 1, 2, 3].map((i) => wallSlot(i, 4))).toEqual([
+      { firstWall: true, slot: 0 },
+      { firstWall: true, slot: 1 },
+      { firstWall: false, slot: 1 },
+      { firstWall: false, slot: 0 },
+    ]);
+    expect(wallSlot(2, 3)).toEqual({ firstWall: false, slot: 1 });
+  });
+
+  it("glides between neighbours on the same wall, and fades for turns and other rooms", () => {
+    const wall = (e: (typeof exhibits)[number]) => Math.sign(e.position[0] - e.camera.position[0]);
+    for (let i = 1; i < exhibits.length; i++) {
+      const [from, to] = [exhibits[i - 1], exhibits[i]];
+      const label = `${from.id} → ${to.id}`;
+      if (from.room !== to.room) expect(transitionBetween(from, to), label).toBe("fade");
+      else if (from.room !== "lobby" && wall(from) === wall(to)) expect(transitionBetween(from, to), label).toBe("glide");
     }
+    // Most of the tour glides: one turn per room, plus the trips in and out of each room.
+    const fades = exhibits.slice(1).filter((e, i) => transitionBetween(exhibits[i], e) === "fade").length;
+    expect(fades).toBeLessThanOrEqual(6);
+    const [intro, ai] = [exhibits[0], exhibits.at(-1)!];
+    expect(transitionBetween(intro, ai)).toBe("glide");
+    expect(turnBetween(intro, intro)).toBe(0);
   });
 
   it("gives every project a case study and a link to try it", () => {
