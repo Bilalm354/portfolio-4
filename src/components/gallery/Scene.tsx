@@ -2,7 +2,7 @@
 
 import { ContactShadows, RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
   CatmullRomCurve3,
   type Group,
@@ -15,6 +15,7 @@ import {
   clampToRoom,
   DOOR,
   type Exhibit,
+  FRAME_Y,
   type Room,
   type RoomId,
   roomAt,
@@ -24,7 +25,7 @@ import {
 } from "@/lib/gallery/exhibits";
 import { stepCloser, wrapAngle } from "@/lib/gallery/look";
 import { Decor, Skylights } from "./Decor";
-import { COLORS, floorTexture, numberWallTexture, signTexture, textTexture } from "./textures";
+import { ANISOTROPY, COLORS, floorTexture, numberWallTexture, signTexture, textTexture } from "./textures";
 
 interface SceneProps {
   rooms: Room[];
@@ -40,16 +41,24 @@ interface SceneProps {
   poke: { index: number; n: number };
   /** A doorway was clicked. */
   onRoom: (room: RoomId) => void;
+  /** What a click on the thing under the pointer would do, or null over nothing clickable. */
+  onHover: (label: string | null) => void;
+  /** Screen space the overlay covers at the top and bottom, in CSS pixels; exhibits are framed in the rest. */
+  inset: { top: number; bottom: number };
 }
 
-/** The width of each kind of exhibit that must fit on screen, in metres. */
-const VIEW_WIDTH: Record<Exhibit["kind"], number> = { intro: 9, project: 3.7, work: 3.6, ai: 3.4 };
+/**
+ * The area around each kind of exhibit that should fill the free part of the screen, in metres.
+ * Projects and work exhibits are framed to exactly this; the lobby views only ever pull back.
+ */
+const VIEW: Record<Exhibit["kind"], { width: number; height: number; exact: boolean }> = {
+  intro: { width: 9, height: 4.6, exact: false },
+  project: { width: 5.6, height: 3.6, exact: true },
+  work: { width: 4.8, height: 4.4, exact: true },
+  ai: { width: 3.4, height: 3, exact: false },
+};
 
-/** Room the info card takes up, so exhibits are framed in the space that is left. */
-function cardInset(width: number, height: number) {
-  if (width > 640) return { x: Math.min(480, width * 0.45), y: 0 };
-  return { x: 0, y: height * 0.38 };
-}
+const HoverLabel = createContext<(label: string | null) => void>(() => {});
 
 type Select = (event: ThreeEvent<MouseEvent>) => void;
 
@@ -63,16 +72,19 @@ export default function Scene({
   closer,
   poke,
   onRoom,
+  onHover,
+  inset,
 }: SceneProps) {
   const lobby = rooms.find((r) => r.id === "lobby")!;
   return (
     <Canvas
       frameloop="demand"
-      dpr={[1, 1.75]}
+      dpr={[1, 2.5]}
       camera={{ fov: 50, near: 0.1, far: 80, position: exhibits[0].camera.position }}
-      gl={{ antialias: true }}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
       aria-hidden
     >
+      <HoverLabel value={onHover}>
       <color attach="background" args={[COLORS.wall]} />
       <fog attach="fog" args={[COLORS.wall, 20, 50]} />
       <hemisphereLight args={["#ffffff", "#f1ece3", 1.9]} />
@@ -91,9 +103,19 @@ export default function Scene({
             onSelect(i);
           };
           const animate = i === index && !reducedMotion;
+          const label =
+            i !== index
+              ? exhibit.title
+              : exhibit.kind === "ai"
+                ? "Ask a question"
+                : closer
+                  ? "Step back"
+                  : exhibit.kind === "work"
+                    ? "Step closer and set it moving"
+                    : "Step closer";
           switch (exhibit.kind) {
             case "project":
-              return <ProjectFrame key={exhibit.id} exhibit={exhibit} onClick={select} />;
+              return <ProjectFrame key={exhibit.id} exhibit={exhibit} label={label} onClick={select} />;
             case "work":
               return (
                 <WorkExhibit
@@ -101,11 +123,12 @@ export default function Scene({
                   exhibit={exhibit}
                   animate={animate}
                   poke={poke.index === i && !reducedMotion ? poke.n : 0}
+                  label={label}
                   onClick={select}
                 />
               );
             case "ai":
-              return <Kiosk key={exhibit.id} exhibit={exhibit} onClick={select} />;
+              return <Kiosk key={exhibit.id} exhibit={exhibit} label={label} onClick={select} />;
             default:
               return null;
           }
@@ -115,7 +138,7 @@ export default function Scene({
             key={room.id}
             position={[(room.x[0] + room.x[1]) / 2, 0.004, (room.z[0] + room.z[1]) / 2]}
             scale={[room.x[1] - room.x[0], room.z[1] - room.z[0]]}
-            resolution={512}
+            resolution={1024}
             far={1.6}
             blur={2.4}
             opacity={0.38}
@@ -124,7 +147,7 @@ export default function Scene({
           />
         ))}
       </Suspense>
-      <Doorways rooms={rooms} onRoom={onRoom} />
+      <Doorways rooms={rooms} here={exhibits[index].room} onRoom={onRoom} />
       <Suspense fallback={null}>
         <Decor rooms={rooms} animate={!reducedMotion} />
       </Suspense>
@@ -134,7 +157,9 @@ export default function Scene({
         reducedMotion={reducedMotion}
         instant={instant}
         closer={closer}
+        inset={inset}
       />
+      </HoverLabel>
     </Canvas>
   );
 }
@@ -143,20 +168,28 @@ const setCursor = (event: ThreeEvent<PointerEvent>, cursor: string) => {
   if (event.nativeEvent.target instanceof HTMLElement) event.nativeEvent.target.style.cursor = cursor;
 };
 
-/** A pointer cursor over something clickable, and whether it is hovered (to light it up). */
-function useHover() {
+/** A pointer cursor and a label (what a click does) over something clickable, and whether it is hovered. */
+function useHover(label: string) {
   const [hovered, setHovered] = useState(false);
+  const setLabel = use(HoverLabel);
   const handlers = {
     onPointerOver: (event: ThreeEvent<PointerEvent>) => {
       event.stopPropagation();
       setHovered(true);
+      setLabel(label);
       setCursor(event, "pointer");
     },
     onPointerOut: (event: ThreeEvent<PointerEvent>) => {
       setHovered(false);
+      setLabel(null);
       setCursor(event, "");
     },
   };
+  // Keep the label current when what a click does changes under a resting pointer.
+  useEffect(() => {
+    if (hovered) setLabel(label);
+  }, [hovered, label, setLabel]);
+  useEffect(() => () => setLabel(null), [setLabel]);
   return [hovered, handlers] as const;
 }
 
@@ -164,27 +197,32 @@ function useHover() {
 const HOVER_ACCENT = "#34539a";
 
 /** Click a doorway to go into that room, or back to the lobby from inside it. */
-function Doorways({ rooms, onRoom }: { rooms: Room[]; onRoom: (room: RoomId) => void }) {
-  const [, hover] = useHover();
+function Doorways({ rooms, here, onRoom }: { rooms: Room[]; here: RoomId; onRoom: (room: RoomId) => void }) {
   return (
     <group>
       {rooms
         .filter((room) => room.doorX !== undefined)
         .map((room) => (
-          <mesh
-            key={room.id}
-            position={[room.doorX!, DOOR.height / 2, 0]}
-            onClick={(event) => {
-              event.stopPropagation();
-              if (event.delta <= 8) onRoom(room.id);
-            }}
-            {...hover}
-          >
-            <planeGeometry args={[DOOR.width, DOOR.height]} />
-            <meshBasicMaterial transparent opacity={0} depthWrite={false} side={2} />
-          </mesh>
+          <Doorway key={room.id} room={room} label={here === room.id ? "Back to the lobby" : `Go into ${room.name}`} onRoom={onRoom} />
         ))}
     </group>
+  );
+}
+
+function Doorway({ room, label, onRoom }: { room: Room; label: string; onRoom: (room: RoomId) => void }) {
+  const [, hover] = useHover(label);
+  return (
+    <mesh
+      position={[room.doorX!, DOOR.height / 2, 0]}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (event.delta <= 8) onRoom(room.id);
+      }}
+      {...hover}
+    >
+      <planeGeometry args={[DOOR.width, DOOR.height]} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} side={2} />
+    </mesh>
   );
 }
 
@@ -352,40 +390,21 @@ function Signs({ rooms, lobby, title }: { rooms: Room[]; lobby: Room; title: Exh
   );
 }
 
-function usePlaque(exhibit: Exhibit, width: number, height: number) {
-  return useMemo(
-    () =>
-      textTexture(
-        [
-          { text: exhibit.eyebrow, size: 26, color: COLORS.muted, label: true, gapAfter: 14 },
-          { text: exhibit.title, size: 58, font: "serif", maxLines: 2, gapAfter: 10 },
-          { text: exhibit.subtitle, size: 30, color: COLORS.muted, maxLines: 2 },
-        ],
-        { width, height },
-      ),
-    [exhibit, width, height],
-  );
-}
-
-function ProjectFrame({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select }) {
+/** A large framed screenshot at eye level. Its words are on the caption, not a plaque. */
+function ProjectFrame({ exhibit, label, onClick }: { exhibit: Exhibit; label: string; onClick: Select }) {
   const screenshot = useTexture(exhibit.image!, (texture) => {
-    texture.anisotropy = 8;
+    texture.anisotropy = ANISOTROPY;
   });
-  const plaque = usePlaque(exhibit, 1024, 360);
-  const [hovered, hover] = useHover();
+  const [hovered, hover] = useHover(label);
   return (
     <group position={exhibit.position} rotation-y={exhibit.rotationY} onClick={onClick} {...hover}>
-      <mesh position={[0, 2.05, 0.04]}>
-        <boxGeometry args={[3.36, 2.16, 0.08]} />
+      <mesh position={[0, FRAME_Y, 0.04]}>
+        <boxGeometry args={[4.16, 2.66, 0.08]} />
         <meshStandardMaterial color={hovered ? HOVER_ACCENT : COLORS.accent} roughness={0.6} />
       </mesh>
-      <mesh position={[0, 2.05, 0.085]}>
-        <planeGeometry args={[3.2, 2.0]} />
+      <mesh position={[0, FRAME_Y, 0.085]}>
+        <planeGeometry args={[4, 2.5]} />
         <meshBasicMaterial map={screenshot} toneMapped={false} />
-      </mesh>
-      <mesh position={[0, 0.62, 0.02]}>
-        <planeGeometry args={[1.7, 0.6]} />
-        <meshBasicMaterial map={plaque} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -439,7 +458,7 @@ function Phone({ animate, poke }: SymbolProps) {
   });
   return (
     <group ref={group} position={[0, 0.5, 0]} rotation-y={-0.35}>
-      <RoundedBox args={[0.46, 0.9, 0.06]} radius={0.05}>
+      <RoundedBox args={[0.46, 0.9, 0.06]} radius={0.05} smoothness={8}>
         <meshStandardMaterial color={COLORS.accent} roughness={0.4} />
       </RoundedBox>
       <mesh position={[0, 0, 0.031]}>
@@ -463,17 +482,17 @@ function Queue({ animate, poke }: SymbolProps) {
   return (
     <group position={[0, 0.2, 0]}>
       {[-0.6, 0.6].map((x) => (
-        <RoundedBox key={x} args={[0.32, 0.38, 0.32]} radius={0.04} position={[x, 0, 0]}>
+        <RoundedBox key={x} args={[0.32, 0.38, 0.32]} radius={0.04} smoothness={8} position={[x, 0, 0]}>
           <meshStandardMaterial color={COLORS.accent} roughness={0.45} />
         </RoundedBox>
       ))}
       <mesh rotation-z={Math.PI / 2}>
-        <cylinderGeometry args={[0.075, 0.075, 0.9, 24, 1, true]} />
+        <cylinderGeometry args={[0.075, 0.075, 0.9, 48, 1, true]} />
         <meshStandardMaterial color={COLORS.accentSoft} transparent opacity={0.55} />
       </mesh>
       {Array.from({ length: count }, (_, i) => (
         <mesh key={i} ref={(m) => void (dots.current[i] = m)} position={[-0.38 + (i / count) * 0.76, 0, 0]}>
-          <sphereGeometry args={[0.04, 16, 12]} />
+          <sphereGeometry args={[0.04, 24, 16]} />
           <meshStandardMaterial color={COLORS.accent} />
         </mesh>
       ))}
@@ -524,12 +543,12 @@ function WorkExhibit({
   exhibit,
   animate,
   poke,
+  label,
   onClick,
-}: { exhibit: Exhibit; animate: boolean; poke: number; onClick: Select }) {
-  const plaque = usePlaque(exhibit, 1024, 520);
+}: { exhibit: Exhibit; animate: boolean; poke: number; label: string; onClick: Select }) {
   const wall = useMemo(() => numberWallTexture(exhibit.figures ?? [], exhibit.tags), [exhibit]);
   const Symbol = { phone: Phone, queue: Queue, kitchen: Kitchen }[exhibit.symbol ?? "queue"];
-  const [hovered, hover] = useHover();
+  const [hovered, hover] = useHover(label);
   return (
     <group position={exhibit.position} rotation-y={exhibit.rotationY} onClick={onClick} {...hover}>
       {/* The number wall, painted on the wall behind the plinth. */}
@@ -540,10 +559,6 @@ function WorkExhibit({
       <mesh position={[0, 0.5, 0]}>
         <boxGeometry args={[1.1, 1.0, 1.1]} />
         <meshStandardMaterial color={COLORS.plinth} roughness={0.9} emissive={COLORS.accent} emissiveIntensity={hovered ? 0.08 : 0} />
-      </mesh>
-      <mesh position={[0, 0.52, 0.552]}>
-        <planeGeometry args={[0.98, 0.5]} />
-        <meshBasicMaterial map={plaque} toneMapped={false} />
       </mesh>
       <group position={[0, 1.0, 0]}>
         <Symbol animate={animate} poke={poke} />
@@ -557,8 +572,8 @@ interface SymbolProps {
   poke: number;
 }
 
-function Kiosk({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select }) {
-  const [hovered, hover] = useHover();
+function Kiosk({ exhibit, label, onClick }: { exhibit: Exhibit; label: string; onClick: Select }) {
+  const [hovered, hover] = useHover(label);
   const screen = useMemo(
     () =>
       textTexture(
@@ -639,39 +654,45 @@ function CameraRig({
   reducedMotion,
   instant,
   closer,
+  inset,
 }: {
   rooms: Room[];
   stop: Exhibit;
   reducedMotion: boolean;
   instant: boolean;
   closer: boolean;
+  inset: { top: number; bottom: number };
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const { width, height } = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const look = useRef<Vector3 | null>(null);
   const glide = useRef<Walk | null>(null);
-  const inset = cardInset(width, height);
-  const aspect = (width - inset.x) / height;
+  // The free part of the screen, between the tabs and the caption.
+  const free = Math.max(1, height - inset.top - inset.bottom);
+  const share = free / height;
 
-  // Centre the picture in the space beside (or above) the info card.
+  // Centre the picture in the free space.
   useEffect(() => {
-    camera.setViewOffset(width, height, -inset.x / 2, inset.y / 2, width, height);
+    camera.setViewOffset(width, height, 0, (inset.bottom - inset.top) / 2, width, height);
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, width, height, inset.x, inset.y, invalidate]);
+  }, [camera, width, height, inset.top, inset.bottom, invalidate]);
 
   const goal = useMemo(() => {
     const target = new Vector3(...stop.camera.target);
     const position = new Vector3(...stop.camera.position);
-    const needed = VIEW_WIDTH[stop.kind] / 2 / (Math.tan((camera.fov * Math.PI) / 360) * aspect);
+    // How far back the camera must stand for the exhibit to fill the free space, but no more.
+    const view = VIEW[stop.kind];
+    const tan = Math.tan((camera.fov * Math.PI) / 360);
+    const needed = Math.max(view.width / 2 / (tan * (width / height)), view.height / 2 / (tan * share));
     const offsetFromTarget = position.clone().sub(target);
-    if (needed > offsetFromTarget.length()) position.copy(target).add(offsetFromTarget.setLength(needed));
+    if (view.exact || needed > offsetFromTarget.length()) position.copy(target).add(offsetFromTarget.setLength(needed));
     if (closer) position.set(...stepCloser(position.toArray() as Vec3, stop.camera.target));
     const room = rooms.find((r) => r.id === stop.room)!;
     position.set(...clampToRoom(room, position.toArray() as Vec3));
     return { position, target };
-  }, [stop, aspect, camera.fov, rooms, closer]);
+  }, [stop, width, height, share, camera.fov, rooms, closer]);
 
   useEffect(() => {
     if (!look.current || reducedMotion || instant) {
@@ -694,10 +715,10 @@ function CameraRig({
     const to = headingTo(goal.position, goal.target);
     const bends = points.length > 2;
     const turn = Math.abs(wrapAngle(to.yaw - from.yaw));
-    // Calm but not slow: longer for longer walks and bigger turns, and never more than about three seconds.
+    // Quick but calm: a short slide along a wall, a little longer to turn across the room.
     const duration = bends
-      ? Math.min(3.2, Math.max(1.2, 0.8 + length * 0.085))
-      : Math.min(2, Math.max(0.6, 0.5 + length * 0.09, 0.6 + turn * 0.35));
+      ? Math.min(2, Math.max(1, 0.7 + length * 0.06))
+      : Math.min(1.3, Math.max(0.55, 0.45 + length * 0.07, 0.5 + turn * 0.25));
     glide.current = { curve, length, bends, from, to, ahead: from, t: 0, duration };
     invalidate();
   }, [goal, reducedMotion, instant, camera, invalidate, rooms, stop.room]);

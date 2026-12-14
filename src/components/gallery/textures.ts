@@ -12,6 +12,15 @@ export const COLORS = {
   paper: "#ffffff",
 } as const;
 
+/**
+ * Canvas textures are drawn at this multiple of their layout size, so text and lines stay sharp
+ * when the camera steps close and on high-density screens. Layout code works in layout pixels.
+ */
+export const TEXTURE_SCALE = 2;
+
+/** Three.js clamps this to what the GPU supports. */
+export const ANISOTROPY = 16;
+
 export interface TextLine {
   text: string;
   /** Pixel size on the canvas. */
@@ -67,10 +76,7 @@ export function textTexture(
   lines: TextLine[],
   { width, height, background = COLORS.paper, padding = 48, align = "left" }: TextureOptions,
 ): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = canvas2d(width, height);
   if (background !== "transparent") {
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
@@ -90,17 +96,12 @@ export function textTexture(
     }
     y += line.gapAfter ?? line.size * 0.5;
   }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  return toTexture(canvas);
 }
 
 /** Pale wooden planks, drawn in code. */
 export function floorTexture(): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = canvas2d(512, 512);
   const plank = 64;
   for (let row = 0; row < 512 / plank; row++) {
     const shade = 236 - ((row * 37) % 5) * 3;
@@ -111,24 +112,26 @@ export function floorTexture(): CanvasTexture {
     const offset = (row * 173) % 512;
     ctx.fillRect(offset, row * plank, 2, plank);
   }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
+  const texture = toTexture(canvas);
   texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.anisotropy = 8;
   return texture;
 }
 
-function canvas2d(width: number, height: number) {
+/** A canvas of `width` × `height` layout pixels, backed by TEXTURE_SCALE times as many real ones. */
+function canvas2d(width: number, height: number, scale = TEXTURE_SCALE) {
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return { canvas, ctx: canvas.getContext("2d")! };
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingQuality = "high";
+  return { canvas, ctx };
 }
 
 function toTexture(canvas: HTMLCanvasElement) {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = ANISOTROPY;
   return texture;
 }
 
@@ -148,7 +151,8 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, size: number, kind
 export function numberWallTexture(figures: { value: string; label: string }[], stack: string[]): CanvasTexture {
   const width = 2048;
   const height = 1024;
-  const { canvas, ctx } = canvas2d(width, height);
+  // Already large, so a little less extra detail keeps it within phone GPU memory.
+  const { canvas, ctx } = canvas2d(width, height, 1.5);
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "center";
   const columns = Math.max(1, figures.length);
@@ -250,7 +254,5 @@ export function skyTexture(kind: "skylight" | "window"): CanvasTexture {
     hill(300, 14, 40, "#cddcc6");
     hill(330, 10, 27, "#b4c9ab");
   }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
+  return toTexture(canvas);
 }

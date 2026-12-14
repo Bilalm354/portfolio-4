@@ -63,7 +63,8 @@ export interface Gallery {
 export const WALL_HEIGHT = 6;
 export const DOOR = { width: 3.2, height: 3.8 } as const;
 
-const EYE = 1.6;
+/** The height of the centre of a project's framed screenshot. */
+export const FRAME_Y = 1.9;
 const ROOM_WIDTH = 13;
 const LOBBY_DEPTH = 15;
 const WALL_INSET = 0.08;
@@ -93,7 +94,7 @@ function introExhibit(): Exhibit {
     eyebrow: "Gallery",
     title: profile.name,
     subtitle: profile.role,
-    body: [profile.headline, "Walk through with the arrows or a swipe, click anything to go to it, or go straight to Projects or Work below."],
+    body: [profile.headline, "Pick a room from the tabs at the top, or take the tour. Click anything in the rooms to go to it."],
     tags: [],
     links: [],
     position: [0, 0, LOBBY_DEPTH - 1],
@@ -123,7 +124,8 @@ function projectExhibits(room: Room): Exhibit[] {
       links,
       position: [x, 0, z],
       rotationY: left ? Math.PI / 2 : -Math.PI / 2,
-      camera: { position: [x + (left ? PROJECT_VIEW : -PROJECT_VIEW), EYE, z], target: [x, EYE + 0.35, z] },
+      // Level with the frame's centre, so it is seen square-on.
+      camera: { position: [x + (left ? PROJECT_VIEW : -PROJECT_VIEW), FRAME_Y, z], target: [x, FRAME_Y, z] },
       askPrefixes: [projectDocPrefix(project.slug)],
     };
   });
@@ -175,8 +177,9 @@ function workExhibits(room: Room): Exhibit[] {
       position: [plinthX, 0, z],
       rotationY: right ? -Math.PI / 2 : Math.PI / 2,
       camera: {
-        position: [wallX + facing * WORK_VIEW, 1.85, z],
-        target: [wallX + facing * 0.9, 1.55, z],
+        // Between the object on the plinth and the figures on the wall behind it.
+        position: [wallX + facing * WORK_VIEW, 1.95, z],
+        target: [wallX + facing * 0.9, 1.85, z],
       },
       askPrefixes: roles.map(roleDocPrefix),
     };
@@ -244,11 +247,6 @@ export function clampToRoom(room: Room, [x, y, z]: Vec3, margin = 0.35): Vec3 {
   return [clamp(x, room.x), y, clamp(z, room.z)];
 }
 
-export type Transition = "walk" | "fade";
-
-/** Trips longer than this, in metres, fade instead of walking, so no walk drags on. */
-export const MAX_WALK = 42;
-
 /** How far inside a room, and out into the lobby, the walk passes through a doorway, in metres. */
 const DOOR_STEP = { inside: 1.6, outside: 2.6 };
 
@@ -290,12 +288,36 @@ export const pathLength = (points: Vec3[]) =>
 export const walkBetween = (rooms: Room[], from: Exhibit, to: Exhibit) =>
   walkPath(rooms, from.room, to.room, from.camera.position, to.camera.position);
 
+export type Transition = "walk" | "fade";
+
 /**
- * Walks show where you have moved to: along a wall, across a room, or through the lobby into
- * another room. Only very long trips (and reduced motion, decided by the caller) fade instead.
+ * Moves inside a room slide, so you see where you have moved to. Changing room is a quick
+ * fade-cut: the owner found long walks through doorways uncomfortable.
  */
-export function transitionBetween(rooms: Room[], from: Exhibit, to: Exhibit): Transition {
-  return pathLength(walkBetween(rooms, from, to)) <= MAX_WALK ? "walk" : "fade";
+export function transitionBetween(from: Exhibit, to: Exhibit): Transition {
+  return from.room === to.room ? "walk" : "fade";
+}
+
+/** The tabs along the top: the three rooms, plus the AI kiosk (which stands in the lobby). */
+export type Tab = "lobby" | "projects" | "work" | "ask";
+export const TABS: { id: Tab; label: string }[] = [
+  { id: "lobby", label: "Lobby" },
+  { id: "projects", label: "Projects" },
+  { id: "work", label: "Work" },
+  { id: "ask", label: "Ask" },
+];
+
+export const tabOf = (exhibit: Exhibit): Tab => (exhibit.kind === "ai" ? "ask" : exhibit.room);
+
+/** The stops under a tab, as indexes into `exhibits`. */
+export const stopsIn = (exhibits: Exhibit[], tab: Tab) =>
+  exhibits.flatMap((exhibit, index) => (tabOf(exhibit) === tab ? [index] : []));
+
+/** Where you are within a tab, e.g. { at: 1, of: 4 } for the first of four projects. */
+export function placeIn(exhibits: Exhibit[], index: number): { tab: Tab; at: number; of: number } {
+  const tab = tabOf(exhibits[index]);
+  const stops = stopsIn(exhibits, tab);
+  return { tab, at: stops.indexOf(index) + 1, of: stops.length };
 }
 
 /** The exhibit an Ask answer comes from, if it has one. */

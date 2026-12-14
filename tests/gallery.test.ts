@@ -9,6 +9,9 @@ import {
   type Room,
   roomAt,
   pathLength,
+  placeIn,
+  stopsIn,
+  TABS,
   transitionBetween,
   turnBetween,
   walkBetween,
@@ -62,15 +65,24 @@ describe("gallery exhibits", () => {
     expect(wallSlot(2, 3)).toEqual({ firstWall: false, slot: 1 });
   });
 
-  it("walks between every pair of neighbours on the tour, so Next and Previous never fade", () => {
+  it("slides between stops in the same room and fade-cuts between rooms", () => {
     for (let i = 1; i < exhibits.length; i++) {
       const [from, to] = [exhibits[i - 1], exhibits[i]];
-      expect(transitionBetween(rooms, from, to), `${from.id} → ${to.id}`).toBe("walk");
-      expect(transitionBetween(rooms, to, from), `${to.id} → ${from.id}`).toBe("walk");
+      const expected = from.room === to.room ? "walk" : "fade";
+      expect(transitionBetween(from, to), `${from.id} → ${to.id}`).toBe(expected);
+      expect(transitionBetween(to, from), `${to.id} → ${from.id}`).toBe(expected);
     }
     const [intro, ai] = [exhibits[0], exhibits.at(-1)!];
-    expect(transitionBetween(rooms, intro, ai)).toBe("walk");
+    expect(transitionBetween(intro, ai)).toBe("walk");
     expect(turnBetween(intro, intro)).toBe(0);
+  });
+
+  it("puts every stop under exactly one tab, in tour order", () => {
+    const all = TABS.flatMap((tab) => stopsIn(exhibits, tab.id));
+    expect([...all].sort((a, b) => a - b)).toEqual(exhibits.map((_, i) => i));
+    expect(stopsIn(exhibits, "projects")).toHaveLength(projects.length);
+    expect(placeIn(exhibits, stopsIn(exhibits, "projects")[1])).toEqual({ tab: "projects", at: 2, of: projects.length });
+    expect(placeIn(exhibits, exhibits.length - 1).tab).toBe("ask");
   });
 
   it("walks through doorways, never through walls", () => {
