@@ -91,7 +91,7 @@ export default function HowItWorks() {
             <dd>
               A small model places all text close together, so broad passages like &ldquo;About me&rdquo; looked
               similar to almost every question. Taking {CENTRE_WEIGHT} of the average passage vector away from every
-              vector lets the specific answer win. It lifted the right answer first from 75% to 89%.
+              vector lets the specific answer win. It lifted the right answer first from 75% to over 85%.
             </dd>
           </div>
           <div>
