@@ -38,8 +38,8 @@ Next.js 16 (App Router, `cacheComponents`, every page prerendered), React 19, Ty
 | `src/app/opengraph-image.tsx`, `sitemap.ts`, `robots.ts` | Link preview image and SEO |
 | `src/components/Ask.tsx` | The Ask box, used on the home page and in the gallery (`action` prop adds "Show me") |
 | `src/lib/ask/` | Ask: `docs.ts` splits content into passages, `rank.ts` ranks them, `embed.worker.ts` runs the model, `evals.ts` holds eval questions and thresholds |
-| `src/lib/gallery/` | Gallery logic with no 3D code: `exhibits.ts` lays out exhibits from content, `support.ts` decides whether the device can run it |
-| `src/components/gallery/` | `Gallery.tsx` (overlay UI, navigation, fallback), `Scene.tsx` (R3F scene, camera), `textures.ts` (plaques and floor drawn on canvases) |
+| `src/lib/gallery/` | Gallery logic with no 3D code: `exhibits.ts` lays out rooms, exhibits and camera paths from content, `support.ts` decides whether the device can run it |
+| `src/components/gallery/` | `Gallery.tsx` (overlay UI, navigation, fallback), `Scene.tsx` (R3F scene, camera), `textures.ts` (plaques, number walls, signs and floor drawn on canvases) |
 | `scripts/build-ask.ts` | `npm run ask` |
 | `scripts/gallery-shots.mjs` | `npm run gallery:shots` |
 | `public/gallery/` | Committed project screenshots for the gallery |
@@ -51,7 +51,7 @@ Semantic search with no server. `npm run ask` embeds every content passage with 
 
 ### Gallery (3D)
 
-`/gallery` is a single light hall built from the same content: the entrance, then a framed screenshot per project, then a plinth with a plaque per product worked on, then an AI kiosk. Click an exhibit, or use prev/next, the arrow keys, swipe or the dots. Ask results have a "Show me" button that glides to the exhibit (`exhibitIndexForDoc`). `Scene` loads through `next/dynamic` with `ssr: false`, so three.js never reaches the regular pages. Without WebGL the visitor gets a link to the regular site; on reduced-motion or low-end devices they get a notice with "Try anyway". Everything is generated in code except the screenshots. Re-run `npm run gallery:shots` when a project's look changes. It needs the project hosts on the network allowlist, and it redacts phone numbers and the second TwoWay traveller's name, but **look at every image before committing**.
+`/gallery` (v2) is three light rooms built from the same content: a **lobby** with the owner's name and the AI kiosk, a **Projects room** with a framed screenshot per project (links to the case study and the live site), and a **Work room** with a number wall, tech marks and a plinth with a generic animated object per product worked on. The tour goes lobby → Projects → Work → kiosk, and the camera walks through doorways (`travelPath` in `exhibits.ts`). Number-wall figures, tools and objects come from `stack`, `figures` and `symbol` in `experience.ts`; a test checks each figure and tool appears in that role's points, so the gallery never claims more than the CV. Click an exhibit, or use prev/next, the arrow keys, swipe or the dots. Ask results have a "Show me" button that glides to the exhibit (`exhibitIndexForDoc`). `Scene` loads through `next/dynamic` with `ssr: false`, so three.js never reaches the regular pages. Without WebGL the visitor gets a link to the regular site; on reduced-motion or low-end devices they get a notice with "Try anyway". Everything is generated in code except the screenshots. Re-run `npm run gallery:shots` when a project's look changes. It needs the project hosts on the network allowlist, and it redacts phone numbers and the second TwoWay traveller's name, but **look at every image before committing**.
 
 ### Look
 

@@ -6,6 +6,12 @@ export const experience: Role[] = [
     company: "Novuna Personal Finance",
     product: "MyNPF loan management app",
     period: "Jan 2026 – now",
+    stack: ["React Native", "Expo", "Axe DevTools"],
+    figures: [
+      { value: "550,000", label: "registered users" },
+      { value: "2 million", label: "API requests a month" },
+    ],
+    symbol: "phone",
     points: [
       "One of three developers building the React Native / Expo app for web, iOS and Android: 550,000 registered users, 80,000 monthly actives and about 2 million API requests a month.",
       "Migrated customer journeys from the legacy Java/Angular app to React Native with Expo API routes; the app store rating rose from 1.9 to 2.5 stars.",
@@ -18,6 +24,12 @@ export const experience: Role[] = [
     company: "Novuna Personal Finance",
     product: "Personal lending platform",
     period: "Jun 2024 – Jan 2026",
+    stack: ["AWS EventBridge", "SQS", "Node.js"],
+    figures: [
+      { value: "225,000+", label: "applications" },
+      { value: "100+", label: "production incidents resolved" },
+    ],
+    symbol: "queue",
     points: [
       "Helped move loan processing from polling to an event-driven design on AWS EventBridge, SQS and Node.js, so applications queue during downstream outages instead of being lost, across portals handling 225,000+ applications and 52,000 paid-out loans.",
       "Subject matter expert for personal lending: resolved 100+ production incidents through root-cause analysis with application and customer support teams.",
@@ -31,6 +43,7 @@ export const experience: Role[] = [
     company: "Novuna Personal Finance",
     product: "Personal lending platform",
     period: "Jun 2022 – Jun 2024",
+    stack: ["React", "Redux", "TypeScript", "Jest", "TestCafe"],
     points: [
       "Built reusable React, Redux and TypeScript components for digital lending products, and reviewed pull requests across projects.",
       "Set up the Jest unit and TestCafe end-to-end suites to catch regressions before release.",
@@ -42,6 +55,9 @@ export const experience: Role[] = [
     company: "Wren Kitchens",
     product: "3D/VR kitchen planner",
     period: "Apr 2021 – Jun 2022",
+    stack: ["C#", "Unity", "WebSocket"],
+    figures: [{ value: "Web ↔ 3D", label: "planner and renderer kept in sync" }],
+    symbol: "kitchen",
     points: [
       "Maintained the 3D/VR kitchen design tool in C# and Unity, and built WebSocket channels to keep the web planner and the 3D renderer in sync.",
     ],
@@ -51,6 +67,7 @@ export const experience: Role[] = [
     company: "Wren Kitchens",
     product: "3D/VR kitchen planner",
     period: "Feb 2020 – Apr 2021",
+    stack: ["TypeScript", "React"],
     points: [
       "Refactored a legacy JavaScript canvas codebase to TypeScript and built React product-selection and checkout journeys.",
     ],

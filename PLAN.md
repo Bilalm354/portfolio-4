@@ -90,6 +90,24 @@ Exhibits are generated from `src/content/` (projects, experience), so the hall, 
 
 **How it's built:** `src/lib/gallery/` holds the pure parts (exhibit layout from content, device check), tested in `tests/gallery.test.ts`. `src/components/gallery/` holds the overlay UI (`Gallery.tsx`) and the R3F scene (`Scene.tsx`), loaded with `next/dynamic` (`ssr: false`), so three.js (about 245 KB gzipped) downloads only after the gallery opens. Plaques and the floor are drawn on canvases in code, with no font or model files. The camera frames each exhibit in the space beside the info card and pulls back on narrow screens.
 
+### Gallery v2 (built 14 December 2026)
+
+Decided with the owner (all four recommendations taken):
+
+| | Decision |
+|---|---|
+| Rooms | **Lobby hub.** The lobby holds the AI kiosk and the owner's name, with two doorways in its back wall: **Projects** (left) and **Work** (right). The tour goes lobby → Projects → Work → back to the kiosk. The camera walks through the doorways (`travelPath`), never through walls. Still no free walking |
+| Number walls | **CV numbers only**, and a test checks every number appears word for word in the role's points: MyNPF "550,000 registered users", "2 million API requests a month"; lending "225,000+ applications", "100+ production incidents resolved"; Wren "Web ↔ 3D, planner and renderer kept in sync" (no number). "40% less database load" and "14 releases" are not in the CV, so they are not used |
+| Objects | **Generic, built in code, with subtle motion** only while you stand at them (none with reduced motion): a blank phone with a glowing screen (MyNPF), messages flowing along a queue between two services (lending), a low-poly L-shaped kitchen run turning slowly (Wren). Nothing from the real products |
+| Tech marks | The tools named in each role's points, as navy chips on the number wall (`stack` in `experience.ts`, also tested against the points) |
+| Look | Soft **contact shadows** (one per room, rendered once). Still always light; no night hall |
+| Screenshots | Retaken at **2048 × 1280** (1280 × 800 layout at 1.6×) and checked by eye |
+| Links | Each project exhibit links to its case study and to the live site ("Play it", "Try it", "binday.org"), opening in a new tab |
+
+Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`, `symbol`); the floor plan and paths in `src/lib/gallery/exhibits.ts` (`buildGallery`, `roomAt`, `travelPath`, `clampToRoom`).
+
+**Still to do:** try v2 on real phones (the Work room is 9 m wide, so number walls are only just fully visible at 360 px), then Lighthouse on `/gallery`.
+
 ## 5. Content inventory (first drafts)
 
 | Piece | One-liner | Stack highlights | Live |
@@ -173,7 +191,7 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
    - **Redirect `bilal-minhas.vercel.app`** to `www.bilalminhas.com` to avoid duplicate content. Done in `next.config.ts` (308, matched on host), next to the `/cv` redirect.
    - **Ask evals baseline was 73% right answer first, not 85%.** Now 75% first and 94% in the top 3. `ASK_DEBUG=1 npm run ask` lists every question whose first answer is wrong.
 4. **"How I build" section** (on `/how-it-works` or its own page): the agentic workflow behind this site. Written plans, AGENTS.md, CI that gates on lint, types, tests and Ask evals. The repo is the proof.
-5. **Gallery v2**
+5. **Gallery v2** (done 14 December 2026; see §4 "Gallery v2")
    - **Rooms:** a lobby with the AI kiosk, then a **Projects room** and a **Work room**.
    - **Screenshots:** retake at 2× (2048×1280, now 1024×640) and check each by eye.
    - **Work exhibits:** replace the cubes with (a) **number walls**, big wall type such as "550,000 users", "£1.7B+ a year", "14 releases" (only numbers in the CV: "40% less database load" was removed in the CV pass); (b) **one symbolic object per role**, all generic (a blank phone for MyNPF, particles flowing through queues for the lending platform, a low-poly kitchen for Wren); (c) **tech-stack symbols** as simple navy marks. Words-only rule still applies: nothing from the real products.

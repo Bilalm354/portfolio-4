@@ -30,6 +30,16 @@ describe("content", () => {
     expect(experience[0].period).toMatch(/now/);
   });
 
+  it("only puts figures and tools in the gallery that the role's own points mention", () => {
+    for (const role of experience) {
+      const text = role.points.join(" ").toLowerCase();
+      for (const figure of role.figures ?? []) {
+        if (/^\d/.test(figure.value)) expect(text, role.title).toContain(figure.value.toLowerCase());
+      }
+      for (const tool of role.stack ?? []) expect(text, role.title).toContain(tool.toLowerCase());
+    }
+  });
+
   it("never shows a phone number", () => {
     const everything = JSON.stringify({ profile, projects, experience });
     expect(everything).not.toMatch(/\+?44\s?7\d{3}|07\d{3}\s?\d{6}/);

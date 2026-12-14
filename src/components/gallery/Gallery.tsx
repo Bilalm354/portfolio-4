@@ -5,7 +5,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import Ask from "@/components/Ask";
-import { buildExhibits, exhibitIndexForDoc } from "@/lib/gallery/exhibits";
+import { buildGallery, exhibitIndexForDoc } from "@/lib/gallery/exhibits";
 import { assessSupport, readDevice } from "@/lib/gallery/support";
 import styles from "./Gallery.module.css";
 
@@ -14,7 +14,7 @@ const Scene = dynamic(() => import("./Scene"), {
   loading: () => <p className={styles.loading}>Opening the gallery…</p>,
 });
 
-const exhibits = buildExhibits();
+const { rooms, exhibits } = buildGallery();
 const TRY_ANYWAY = "gallery:try-anyway";
 
 export default function Gallery() {
@@ -116,7 +116,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
           if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y)) go(index + (dx < 0 ? 1 : -1));
         }}
       >
-        <Scene exhibits={exhibits} index={index} onSelect={select} reducedMotion={reducedMotion} />
+        <Scene rooms={rooms} exhibits={exhibits} index={index} onSelect={select} reducedMotion={reducedMotion} />
       </div>
 
       <header className={styles.top}>
@@ -181,10 +181,16 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
               Ask a question
             </button>
           )}
-          {exhibit.link && (
-            <Link href={exhibit.link.href} className={styles.link}>
-              {exhibit.link.label} →
-            </Link>
+          {exhibit.links.map((link) =>
+            link.external ? (
+              <a key={link.href} href={link.href} className={styles.link} target="_blank" rel="noopener noreferrer">
+                {link.label} ↗
+              </a>
+            ) : (
+              <Link key={link.href} href={link.href} className={styles.link}>
+                {link.label} →
+              </Link>
+            ),
           )}
         </div>
       </section>
