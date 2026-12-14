@@ -209,6 +209,8 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
 
 7. **Gallery look-around and interactions** (done 14 December 2026): drag to look around (yaw wraps, pitch capped, "Face the exhibit" button), click the current exhibit to step closer (work objects spin or rush; kiosk opens Ask), doorways are clickable. *Open:* the owner tries it on a real phone; maybe keyboard look-around (e.g. Q/E).
 
+8. **Walks between stops** (done 14 December 2026): Next/Previous now walk the camera (along walls, across rooms, through doorways) instead of fading, so the visitor sees how they moved. Fades only for very long jumps and reduced motion. *Open:* the owner checks it feels calm on a real phone; tune `duration` in `CameraRig` if it feels slow or fast.
+
 ### Hand-off prompt for the next chat
 
 Items 1, 2, 3 and 5 are done. Next:

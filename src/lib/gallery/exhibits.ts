@@ -241,7 +241,13 @@ export function clampToRoom(room: Room, [x, y, z]: Vec3, margin = 0.35): Vec3 {
   return [clamp(x, room.x), y, clamp(z, room.z)];
 }
 
-export type Transition = "glide" | "fade";
+export type Transition = "walk" | "fade";
+
+/** Trips longer than this, in metres, fade instead of walking, so no walk drags on. */
+export const MAX_WALK = 30;
+
+/** How far inside a room, and out into the lobby, the walk passes through a doorway, in metres. */
+const DOOR_STEP = { inside: 1.3, outside: 2.2 };
 
 /** How far the camera turns between two stops, in radians, looking across the floor. */
 export function turnBetween(from: Exhibit, to: Exhibit): number {
@@ -252,14 +258,41 @@ export function turnBetween(from: Exhibit, to: Exhibit): number {
 }
 
 /**
- * Short moves that keep facing the same way glide; anything else (another room, turning round,
- * a long trip) dips to the wall colour and back, which is calmer than swinging the camera.
+ * The points a walk from `start` (in room `fromRoom`) to `end` (in `toRoom`) passes through:
+ * straight across a room, or out through one doorway, across the lobby and in through another.
+ * Waypoints right next to the start are dropped, so a walk that is interrupted carries on smoothly.
  */
-export function transitionBetween(from: Exhibit, to: Exhibit): Transition {
-  if (from.room !== to.room) return "fade";
-  const [ax, , az] = from.camera.position;
-  const [bx, , bz] = to.camera.position;
-  return turnBetween(from, to) <= Math.PI / 4 && Math.hypot(ax - bx, az - bz) <= 9 ? "glide" : "fade";
+export function walkPath(rooms: Room[], fromRoom: RoomId, toRoom: RoomId, start: Vec3, end: Vec3): Vec3[] {
+  const room = (id: RoomId) => rooms.find((r) => r.id === id)!;
+  const through = (id: RoomId, leaving: boolean): Vec3[] => {
+    const x = room(id).doorX!;
+    const y = (start[1] + end[1]) / 2;
+    const inside: Vec3 = [x, y, -DOOR_STEP.inside];
+    const outside: Vec3 = [x, y, DOOR_STEP.outside];
+    return leaving ? [inside, outside] : [outside, inside];
+  };
+  const middle: Vec3[] = [];
+  if (fromRoom !== toRoom) {
+    if (fromRoom !== "lobby") middle.push(...through(fromRoom, true));
+    if (toRoom !== "lobby") middle.push(...through(toRoom, false));
+  }
+  const near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.8;
+  return [start, ...middle.filter((p) => !near(p, start) && !near(p, end)), end];
+}
+
+export const pathLength = (points: Vec3[]) =>
+  points.slice(1).reduce((sum, p, i) => sum + Math.hypot(...(p.map((v, k) => v - points[i][k]) as Vec3)), 0);
+
+/** Each walk between two stops: the route its camera takes. */
+export const walkBetween = (rooms: Room[], from: Exhibit, to: Exhibit) =>
+  walkPath(rooms, from.room, to.room, from.camera.position, to.camera.position);
+
+/**
+ * Walks show where you have moved to: along a wall, across a room, or through the lobby into
+ * another room. Only very long trips (and reduced motion, decided by the caller) fade instead.
+ */
+export function transitionBetween(rooms: Room[], from: Exhibit, to: Exhibit): Transition {
+  return pathLength(walkBetween(rooms, from, to)) <= MAX_WALK ? "walk" : "fade";
 }
 
 /** The exhibit an Ask answer comes from, if it has one. */

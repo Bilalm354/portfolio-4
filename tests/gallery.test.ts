@@ -8,8 +8,11 @@ import {
   groupRoles,
   type Room,
   roomAt,
+  pathLength,
   transitionBetween,
   turnBetween,
+  walkBetween,
+  walkPath,
   type Vec3,
   wallSlot,
   yearsOf,
@@ -58,20 +61,39 @@ describe("gallery exhibits", () => {
     expect(wallSlot(2, 3)).toEqual({ firstWall: false, slot: 1 });
   });
 
-  it("glides between neighbours on the same wall, and fades for turns and other rooms", () => {
-    const wall = (e: (typeof exhibits)[number]) => Math.sign(e.position[0] - e.camera.position[0]);
+  it("walks between every pair of neighbours on the tour, so Next and Previous never fade", () => {
     for (let i = 1; i < exhibits.length; i++) {
       const [from, to] = [exhibits[i - 1], exhibits[i]];
-      const label = `${from.id} → ${to.id}`;
-      if (from.room !== to.room) expect(transitionBetween(from, to), label).toBe("fade");
-      else if (from.room !== "lobby" && wall(from) === wall(to)) expect(transitionBetween(from, to), label).toBe("glide");
+      expect(transitionBetween(rooms, from, to), `${from.id} → ${to.id}`).toBe("walk");
+      expect(transitionBetween(rooms, to, from), `${to.id} → ${from.id}`).toBe("walk");
     }
-    // Most of the tour glides: one turn per room, plus the trips in and out of each room.
-    const fades = exhibits.slice(1).filter((e, i) => transitionBetween(exhibits[i], e) === "fade").length;
-    expect(fades).toBeLessThanOrEqual(6);
     const [intro, ai] = [exhibits[0], exhibits.at(-1)!];
-    expect(transitionBetween(intro, ai)).toBe("glide");
+    expect(transitionBetween(rooms, intro, ai)).toBe("walk");
     expect(turnBetween(intro, intro)).toBe(0);
+  });
+
+  it("walks through doorways, never through walls", () => {
+    const doors = rooms.flatMap((r) => r.doorX ?? []);
+    for (const from of exhibits) {
+      for (const to of exhibits) {
+        const path = walkBetween(rooms, from, to);
+        // Every step that crosses the lobby's back wall (z = 0) does so in a doorway.
+        path.slice(1).forEach((p, i) => {
+          const q = path[i];
+          if (Math.sign(p[2]) === Math.sign(q[2]) || p[2] === 0 || q[2] === 0) return;
+          const x = q[0] + ((p[0] - q[0]) * q[2]) / (q[2] - p[2]);
+          expect(doors.some((d) => Math.abs(d - x) < 1), `${from.id} → ${to.id}`).toBe(true);
+        });
+        // And a walk inside one room is a straight line.
+        if (from.room === to.room) expect(path).toHaveLength(2);
+      }
+    }
+  });
+
+  it("drops a doorway the walk is already standing in", () => {
+    const path = walkPath(rooms, "projects", "lobby", [-4.5, 1.6, -1.2], [0, 1.6, 6]);
+    expect(path).toHaveLength(3);
+    expect(pathLength([[0, 0, 0], [3, 0, 4]])).toBe(5);
   });
 
   it("gives every project a case study and a link to try it", () => {

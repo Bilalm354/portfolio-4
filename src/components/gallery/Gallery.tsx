@@ -122,12 +122,12 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
     [go],
   );
 
-  // Glide to near neighbours; fade out, jump and fade back in for everything else.
+  // Walk to the next stop, so you see where you have moved; fade out and jump only for very long trips.
   const fadeStart = useRef<number | null>(null);
   useEffect(() => {
     if (index === view.index) return;
-    const glide = transitionBetween(exhibits[view.index], exhibits[index]) === "glide";
-    if (!reducedMotion && fadeStart.current === null && glide) {
+    const walk = transitionBetween(rooms, exhibits[view.index], exhibits[index]) === "walk";
+    if (!reducedMotion && fadeStart.current === null && walk) {
       setView({ index, instant: false });
       return;
     }

@@ -4,6 +4,7 @@ import { ContactShadows, RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  CatmullRomCurve3,
   type Group,
   type Mesh,
   type MeshStandardMaterial,
@@ -16,10 +17,12 @@ import {
   type Exhibit,
   type Room,
   type RoomId,
+  roomAt,
   type Vec3,
   WALL_HEIGHT,
+  walkPath,
 } from "@/lib/gallery/exhibits";
-import { dragLook, isAway, type LookOffset, lookTarget, stepCloser } from "@/lib/gallery/look";
+import { dragLook, isAway, type LookOffset, lookTarget, stepCloser, wrapAngle } from "@/lib/gallery/look";
 import { COLORS, floorTexture, numberWallTexture, signTexture, textTexture } from "./textures";
 
 interface SceneProps {
@@ -599,12 +602,43 @@ function Kiosk({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select }) {
   );
 }
 
-interface Glide {
-  from: Vector3;
-  fromLook: Vector3;
+interface Heading {
+  yaw: number;
+  pitch: number;
+}
+
+/** A walk from one stop to the next, along a smooth curve through any doorways on the way. */
+interface Walk {
+  curve: CatmullRomCurve3;
+  length: number;
+  /** Through a doorway: look where you are going on the way. */
+  bends: boolean;
+  from: Heading;
+  to: Heading;
+  /** The last direction of travel, kept for the very end of the walk where it gets unreliable. */
+  ahead: Heading;
   t: number;
   duration: number;
 }
+
+/** On a walk through a doorway, the camera looks at the path this far ahead, in metres. */
+const LOOK_AHEAD = 4;
+
+const headingTo = (from: Vector3, to: Vector3): Heading => {
+  const d = to.clone().sub(from);
+  return { yaw: Math.atan2(d.x, d.z), pitch: Math.asin(d.y / (d.length() || 1)) };
+};
+
+/** Turns from one heading towards another the short way round. */
+const mixHeading = (a: Heading, b: Heading, w: number): Heading => ({
+  yaw: a.yaw + wrapAngle(b.yaw - a.yaw) * w,
+  pitch: a.pitch + (b.pitch - a.pitch) * w,
+});
+
+const smoothstep = (from: number, to: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
 
 /** Turning back to face the exhibit, eased over `duration` seconds. */
 interface Settle {
@@ -614,8 +648,8 @@ interface Settle {
 }
 
 /**
- * Moves the camera to the current stop: a short, straight glide along a wall, or an instant
- * jump while the gallery is faded out. Pulls back on narrow screens so the exhibit fits.
+ * Moves the camera to the current stop: a smooth walk along a wall, across the room or through
+ * the doorways, or an instant jump while the gallery is faded out. Pulls back on narrow screens so the exhibit fits.
  * Dragging turns the view from where the camera stands, to look around the room; moving to
  * another stop turns it back to face the exhibit.
  */
@@ -641,7 +675,7 @@ function CameraRig({
   const { width, height } = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const look = useRef<Vector3 | null>(null);
-  const glide = useRef<Glide | null>(null);
+  const glide = useRef<Walk | null>(null);
   const offset = useRef<LookOffset>({ yaw: 0, pitch: 0 });
   const settle = useRef<Settle | null>(null);
   const away = useRef(false);
@@ -701,16 +735,26 @@ function CameraRig({
       invalidate();
       return;
     }
-    const distance = camera.position.distanceTo(goal.position);
-    glide.current = {
-      from: camera.position.clone(),
-      fromLook: look.current.clone(),
-      t: 0,
-      duration: Math.min(1.2, Math.max(0.6, 0.5 + distance * 0.09)),
-    };
+    const start = camera.position.toArray() as Vec3;
+    const points = walkPath(rooms, roomAt(rooms, start).id, stop.room, start, goal.position.toArray() as Vec3);
+    const curve = new CatmullRomCurve3(
+      points.map((p) => new Vector3(...p)),
+      false,
+      "centripetal",
+    );
+    const length = curve.getLength();
+    const from = headingTo(camera.position, look.current);
+    const to = headingTo(goal.position, goal.target);
+    const bends = points.length > 2;
+    const turn = Math.abs(wrapAngle(to.yaw - from.yaw));
+    // Calm but not slow: longer for longer walks and bigger turns, and never more than about three seconds.
+    const duration = bends
+      ? Math.min(3.2, Math.max(1.2, 0.8 + length * 0.085))
+      : Math.min(2, Math.max(0.6, 0.5 + length * 0.09, 0.6 + turn * 0.35));
+    glide.current = { curve, length, bends, from, to, ahead: from, t: 0, duration };
     faceExhibit(glide.current.duration);
     invalidate();
-  }, [goal, reducedMotion, instant, camera, invalidate, aim, faceExhibit]);
+  }, [goal, reducedMotion, instant, camera, invalidate, aim, faceExhibit, rooms, stop.room]);
 
   // "Face the exhibit" from the overlay.
   const lastRecentre = useRef(recentre);
@@ -767,10 +811,28 @@ function CameraRig({
     if ((!current && !turning) || !look.current) return;
     if (current) {
       current.t = Math.min(1, current.t + step / current.duration);
-      const e = easeInOutSine(current.t);
-      camera.position.lerpVectors(current.from, goal.position, e);
-      look.current.lerpVectors(current.fromLook, goal.target, e);
-      if (current.t >= 1) glide.current = null;
+      const u = easeInOutSine(current.t);
+      current.curve.getPointAt(u, camera.position);
+      let heading: Heading;
+      if (current.bends) {
+        // Turn from the exhibit to the way ahead, walk, then turn to the next exhibit.
+        const ahead = current.curve.getPointAt(Math.min(1, u + LOOK_AHEAD / current.length));
+        ahead.y = camera.position.y;
+        if (ahead.distanceTo(camera.position) > 0.5) current.ahead = headingTo(camera.position, ahead);
+        heading = mixHeading(mixHeading(current.from, current.ahead, smoothstep(0, 0.3, u)), current.to, smoothstep(0.6, 1, u));
+      } else {
+        heading = mixHeading(current.from, current.to, u);
+      }
+      look.current.set(
+        camera.position.x + Math.sin(heading.yaw) * Math.cos(heading.pitch) * 4,
+        camera.position.y + Math.sin(heading.pitch) * 4,
+        camera.position.z + Math.cos(heading.yaw) * Math.cos(heading.pitch) * 4,
+      );
+      if (current.t >= 1) {
+        camera.position.copy(goal.position);
+        look.current.copy(goal.target);
+        glide.current = null;
+      }
     }
     if (turning) {
       turning.t = Math.min(1, turning.t + step / turning.duration);
