@@ -2,7 +2,7 @@
 
 import { ContactShadows, RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   CatmullRomCurve3,
   type Group,
@@ -22,7 +22,8 @@ import {
   WALL_HEIGHT,
   walkPath,
 } from "@/lib/gallery/exhibits";
-import { dragLook, isAway, type LookOffset, lookTarget, stepCloser, wrapAngle } from "@/lib/gallery/look";
+import { stepCloser, wrapAngle } from "@/lib/gallery/look";
+import { Decor, Skylights } from "./Decor";
 import { COLORS, floorTexture, numberWallTexture, signTexture, textTexture } from "./textures";
 
 interface SceneProps {
@@ -37,12 +38,8 @@ interface SceneProps {
   closer: boolean;
   /** Counts clicks on an exhibit you are at; each one makes its object put on a little show. */
   poke: { index: number; n: number };
-  /** Changes when the visitor asks to face the exhibit again. */
-  recentre: number;
   /** A doorway was clicked. */
   onRoom: (room: RoomId) => void;
-  /** Whether the visitor has looked away from the exhibit. */
-  onLookAway: (away: boolean) => void;
 }
 
 /** The width of each kind of exhibit that must fit on screen, in metres. */
@@ -65,9 +62,7 @@ export default function Scene({
   instant,
   closer,
   poke,
-  recentre,
   onRoom,
-  onLookAway,
 }: SceneProps) {
   const lobby = rooms.find((r) => r.id === "lobby")!;
   return (
@@ -130,14 +125,15 @@ export default function Scene({
         ))}
       </Suspense>
       <Doorways rooms={rooms} onRoom={onRoom} />
+      <Suspense fallback={null}>
+        <Decor rooms={rooms} animate={!reducedMotion} />
+      </Suspense>
       <CameraRig
         rooms={rooms}
         stop={exhibits[index]}
         reducedMotion={reducedMotion}
         instant={instant}
         closer={closer}
-        recentre={recentre}
-        onLookAway={onLookAway}
       />
     </Canvas>
   );
@@ -262,7 +258,6 @@ function RoomShell({ room, doors }: { room: Room; doors: number[] }) {
     texture.repeat.set(width / 4, depth / 4);
     return texture;
   }, [width, depth]);
-  const lights = Array.from({ length: Math.max(1, Math.floor(depth / 5)) }, (_, i) => z1 - 2.5 - i * 5);
   // The back walls of the side rooms and the lobby share the line z = 0, each with its doorway.
   const backGaps = room.id === "lobby" ? doors : room.doorX !== undefined ? [room.doorX] : [];
 
@@ -290,14 +285,7 @@ function RoomShell({ room, doors }: { room: Room; doors: number[] }) {
         </>
       )}
       {room.doorX !== undefined && <DoorFrame x={room.doorX} />}
-      {lights.map((z) =>
-        [cx - width / 4, cx + width / 4].map((x) => (
-          <mesh key={`${x}${z}`} position={[x, WALL_HEIGHT - 0.02, z]}>
-            <boxGeometry args={[0.18, 0.03, 2.4]} />
-            <meshBasicMaterial color="#ffffff" toneMapped={false} />
-          </mesh>
-        )),
-      )}
+      <Skylights room={room} />
     </group>
   );
 }
@@ -344,18 +332,18 @@ function Signs({ rooms, lobby, title }: { rooms: Room[]; lobby: Room; title: Exh
   const centre = (lobby.x[0] + lobby.x[1]) / 2;
   return (
     <group>
-      <mesh position={[centre, 3.3, lobby.z[0] + 0.01]}>
-        <planeGeometry args={[3.6, 0.9]} />
+      <mesh position={[centre, 3.45, lobby.z[0] + 0.01]}>
+        <planeGeometry args={[4.8, 1.2]} />
         <meshBasicMaterial map={name} transparent toneMapped={false} />
       </mesh>
       {signs.map(({ room, over, far }) => (
         <group key={room.id}>
-          <mesh position={[room.doorX!, 3.55, 0.02]}>
+          <mesh position={[room.doorX!, DOOR.height + 0.65, 0.02]}>
             <planeGeometry args={[1.9, 0.6]} />
             <meshBasicMaterial map={over} transparent toneMapped={false} />
           </mesh>
-          <mesh position={[(room.x[0] + room.x[1]) / 2, 2.6, room.z[0] + 0.01]}>
-            <planeGeometry args={[3.2, 1.0]} />
+          <mesh position={[(room.x[0] + room.x[1]) / 2, 3.4, room.z[0] + 0.01]}>
+            <planeGeometry args={[4, 1.25]} />
             <meshBasicMaterial map={far} transparent toneMapped={false} />
           </mesh>
         </group>
@@ -640,18 +628,10 @@ const smoothstep = (from: number, to: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Turning back to face the exhibit, eased over `duration` seconds. */
-interface Settle {
-  from: LookOffset;
-  t: number;
-  duration: number;
-}
-
 /**
  * Moves the camera to the current stop: a smooth walk along a wall, across the room or through
- * the doorways, or an instant jump while the gallery is faded out. Pulls back on narrow screens so the exhibit fits.
- * Dragging turns the view from where the camera stands, to look around the room; moving to
- * another stop turns it back to face the exhibit.
+ * the doorways, or an instant jump while the gallery is faded out. Pulls back on narrow screens
+ * so the exhibit fits.
  */
 function CameraRig({
   rooms,
@@ -659,52 +639,20 @@ function CameraRig({
   reducedMotion,
   instant,
   closer,
-  recentre,
-  onLookAway,
 }: {
   rooms: Room[];
   stop: Exhibit;
   reducedMotion: boolean;
   instant: boolean;
   closer: boolean;
-  recentre: number;
-  onLookAway: (away: boolean) => void;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
-  const gl = useThree((state) => state.gl);
   const { width, height } = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const look = useRef<Vector3 | null>(null);
   const glide = useRef<Walk | null>(null);
-  const offset = useRef<LookOffset>({ yaw: 0, pitch: 0 });
-  const settle = useRef<Settle | null>(null);
-  const away = useRef(false);
   const inset = cardInset(width, height);
   const aspect = (width - inset.x) / height;
-
-  /** Points the camera at the exhibit, turned by however far the visitor has looked round. */
-  const aim = useCallback(() => {
-    if (!look.current) return;
-    const from = camera.position.toArray() as Vec3;
-    camera.lookAt(...lookTarget(from, look.current.toArray() as Vec3, offset.current));
-    const now = isAway(offset.current);
-    if (now !== away.current) {
-      away.current = now;
-      onLookAway(now);
-    }
-  }, [camera, onLookAway]);
-
-  const faceExhibit = useCallback(
-    (duration: number) => {
-      if (duration <= 0) {
-        settle.current = null;
-        offset.current = { yaw: 0, pitch: 0 };
-      } else {
-        settle.current = { from: { ...offset.current }, t: 0, duration };
-      }
-    },
-    [],
-  );
 
   // Centre the picture in the space beside (or above) the info card.
   useEffect(() => {
@@ -730,8 +678,7 @@ function CameraRig({
       camera.position.copy(goal.position);
       look.current = goal.target.clone();
       glide.current = null;
-      faceExhibit(0);
-      aim();
+      camera.lookAt(look.current);
       invalidate();
       return;
     }
@@ -752,64 +699,14 @@ function CameraRig({
       ? Math.min(3.2, Math.max(1.2, 0.8 + length * 0.085))
       : Math.min(2, Math.max(0.6, 0.5 + length * 0.09, 0.6 + turn * 0.35));
     glide.current = { curve, length, bends, from, to, ahead: from, t: 0, duration };
-    faceExhibit(glide.current.duration);
     invalidate();
-  }, [goal, reducedMotion, instant, camera, invalidate, aim, faceExhibit, rooms, stop.room]);
-
-  // "Face the exhibit" from the overlay.
-  const lastRecentre = useRef(recentre);
-  useEffect(() => {
-    if (recentre === lastRecentre.current) return;
-    lastRecentre.current = recentre;
-    faceExhibit(reducedMotion ? 0 : 0.6);
-    aim();
-    invalidate();
-  }, [recentre, reducedMotion, faceExhibit, aim, invalidate]);
-
-  // Drag to look around. A short drag still counts as a click on an exhibit (see `select`).
-  useEffect(() => {
-    const element = gl.domElement;
-    let drag: { id: number; x: number; y: number } | null = null;
-    const down = (event: PointerEvent) => {
-      if (drag || (event.pointerType === "mouse" && event.button !== 0)) return;
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    };
-    const move = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.id) return;
-      const dx = event.clientX - drag.x;
-      const dy = event.clientY - drag.y;
-      if (!dx && !dy) return;
-      drag.x = event.clientX;
-      drag.y = event.clientY;
-      settle.current = null;
-      offset.current = dragLook(offset.current, dx, dy, camera.fov, element.clientHeight);
-      element.style.cursor = "grabbing";
-      aim();
-      invalidate();
-    };
-    const up = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.id) return;
-      drag = null;
-      element.style.cursor = "";
-    };
-    element.addEventListener("pointerdown", down);
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-    return () => {
-      element.removeEventListener("pointerdown", down);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-    };
-  }, [gl, camera, aim, invalidate]);
+  }, [goal, reducedMotion, instant, camera, invalidate, rooms, stop.room]);
 
   useFrame((_, delta) => {
     const step = Math.min(delta, 0.05);
     const current = glide.current;
-    const turning = settle.current;
-    if ((!current && !turning) || !look.current) return;
-    if (current) {
+    if (!current || !look.current) return;
+    {
       current.t = Math.min(1, current.t + step / current.duration);
       const u = easeInOutSine(current.t);
       current.curve.getPointAt(u, camera.position);
@@ -834,14 +731,8 @@ function CameraRig({
         glide.current = null;
       }
     }
-    if (turning) {
-      turning.t = Math.min(1, turning.t + step / turning.duration);
-      const k = 1 - easeInOutSine(turning.t);
-      offset.current = { yaw: turning.from.yaw * k, pitch: turning.from.pitch * k };
-      if (turning.t >= 1) settle.current = null;
-    }
-    aim();
-    if (glide.current || settle.current) invalidate();
+    camera.lookAt(look.current);
+    if (glide.current) invalidate();
   });
 
   return null;

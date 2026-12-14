@@ -216,3 +216,41 @@ export function signTexture(text: string, caption?: string): CanvasTexture {
   }
   return toTexture(canvas);
 }
+
+/** A soft sky for skylights, or a sky over low green hills for windows. Drawn in code. */
+export function skyTexture(kind: "skylight" | "window"): CanvasTexture {
+  const { canvas, ctx } = canvas2d(256, 384);
+  const sky = ctx.createLinearGradient(0, 0, 0, 384);
+  sky.addColorStop(0, "#a9cbee");
+  sky.addColorStop(1, "#eaf3fc");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 256, 384);
+  // A few soft clouds.
+  for (const [x, y, r] of [
+    [60, 70, 46],
+    [100, 60, 34],
+    [190, 150, 40],
+    [160, 160, 30],
+  ]) {
+    const cloud = ctx.createRadialGradient(x, y, 0, x, y, r);
+    cloud.addColorStop(0, "rgba(255,255,255,0.9)");
+    cloud.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = cloud;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  if (kind === "window") {
+    const hill = (base: number, height: number, wave: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 384);
+      for (let x = 0; x <= 256; x += 8) ctx.lineTo(x, base - Math.sin(x / wave) * height);
+      ctx.lineTo(256, 384);
+      ctx.fill();
+    };
+    hill(300, 14, 40, "#cddcc6");
+    hill(330, 10, 27, "#b4c9ab");
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}

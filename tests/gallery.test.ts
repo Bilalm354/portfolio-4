@@ -17,7 +17,8 @@ import {
   wallSlot,
   yearsOf,
 } from "@/lib/gallery/exhibits";
-import { dragLook, isAway, lookTarget, MAX_PITCH, stepCloser } from "@/lib/gallery/look";
+import { buildDecor, doorSpan, walkerAt } from "@/lib/gallery/decor";
+import { stepCloser } from "@/lib/gallery/look";
 import { assessSupport } from "@/lib/gallery/support";
 
 const { rooms, exhibits } = buildGallery();
@@ -91,7 +92,7 @@ describe("gallery exhibits", () => {
   });
 
   it("drops a doorway the walk is already standing in", () => {
-    const path = walkPath(rooms, "projects", "lobby", [-4.5, 1.6, -1.2], [0, 1.6, 6]);
+    const path = walkPath(rooms, "projects", "lobby", [-6.5, 1.6, -1.6], [0, 1.6, 6]);
     expect(path).toHaveLength(3);
     expect(pathLength([[0, 0, 0], [3, 0, 4]])).toBe(5);
   });
@@ -146,27 +147,7 @@ describe("gallery support", () => {
   });
 });
 
-describe("looking around", () => {
-  it("faces the target with no offset", () => {
-    const [x, y, z] = lookTarget([0, 1.6, 0], [0, 1.6, -5], { yaw: 0, pitch: 0 });
-    expect([x, y, z].map((v) => Number(v.toFixed(6)))).toEqual([0, 1.6, -5]);
-  });
-
-  it("turns left when dragged right, and tilts up when dragged down", () => {
-    const turned = dragLook({ yaw: 0, pitch: 0 }, 100, 100, 50, 800);
-    expect(turned.yaw).toBeGreaterThan(0);
-    expect(turned.pitch).toBeGreaterThan(0);
-    // Facing -z, a positive yaw turns towards -x (the left).
-    expect(lookTarget([0, 1.6, 0], [0, 1.6, -5], { yaw: 0.5, pitch: 0 })[0]).toBeLessThan(0);
-  });
-
-  it("never looks straight up or down, and never winds up more than half a turn", () => {
-    const far = dragLook({ yaw: 0, pitch: 0 }, 100_000, 100_000, 50, 800);
-    expect(Math.abs(far.pitch)).toBeLessThanOrEqual(MAX_PITCH);
-    expect(Math.abs(far.yaw)).toBeLessThanOrEqual(Math.PI);
-    expect(isAway({ yaw: 0.05, pitch: 0 })).toBe(false);
-  });
-
+describe("interacting", () => {
   it("steps closer to an exhibit, staying in its room", () => {
     for (const exhibit of exhibits.filter((e) => e.kind === "project" || e.kind === "work")) {
       const near = stepCloser(exhibit.camera.position, exhibit.camera.target);
@@ -175,5 +156,46 @@ describe("looking around", () => {
       expect(after).toBeLessThan(before);
       expect(inside(roomOf(exhibit.room), near)).toBe(true);
     }
+  });
+});
+
+describe("room decor", () => {
+  const decor = buildDecor(rooms);
+  const distToSegment = ([px, pz]: [number, number], [ax, az]: [number, number], [bx, bz]: [number, number]) => {
+    const [dx, dz] = [bx - ax, bz - az];
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+  };
+  // Every walk the camera can take, as straight pieces on the floor plan.
+  const walks = exhibits.flatMap((from) =>
+    exhibits.flatMap((to) => {
+      const path = walkBetween(rooms, from, to).map(([x, , z]) => [x, z] as [number, number]);
+      return path.slice(1).map((p, i) => [path[i], p] as const);
+    }),
+  );
+  const stops = exhibits.map(({ camera: { position: [x, , z] } }) => [x, z] as [number, number]);
+
+  it("keeps people clear of the camera and the exhibits", () => {
+    for (const walker of decor.walkers) {
+      for (let t = 0; t < 120; t += 0.5) {
+        const { x, z } = walkerAt(walker, t);
+        const room = roomAt(rooms, [x, 0, z]);
+        expect(inside(room, [x, 0, z])).toBe(true);
+        for (const [a, b] of walks) expect(distToSegment([x, z], a, b)).toBeGreaterThan(1.2);
+        for (const e of exhibits.filter((e) => e.kind !== "intro")) {
+          expect(Math.hypot(x - e.position[0], z - e.position[2]), e.id).toBeGreaterThan(1.5);
+        }
+      }
+    }
+  });
+
+  it("keeps plants out of doorways and away from where the camera stands", () => {
+    const doors = rooms.flatMap((r) => { const span = doorSpan(r); return span ? [span] : []; });
+    for (const plant of decor.plants) {
+      expect(Math.abs(plant.z) < 1.5 && doors.some(([a, b]) => plant.x > a - 0.6 && plant.x < b + 0.6)).toBe(false);
+      for (const stop of stops) expect(Math.hypot(plant.x - stop[0], plant.z - stop[1])).toBeGreaterThan(1.5);
+    }
+    expect(decor.windows.length).toBeGreaterThan(0);
+    expect(decor.skylights.length).toBeGreaterThan(0);
   });
 });

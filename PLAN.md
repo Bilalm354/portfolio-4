@@ -73,7 +73,7 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 | Library | **React Three Fiber + drei**, loaded only on `/gallery`, so regular mode never downloads three.js |
 | Project screens | **One static WebP screenshot per project**, captured from the live site by a script (`npm run gallery:shots`) and committed to `public/gallery/` |
 | Work exhibits | **Plain plinths** with a small generated shape and a **plaque** with the CV wording. Words only. The abstract sculptures stay deferred (§7) |
-| Navigation | **Click or tap** an exhibit and the camera glides to it. **Prev/next** buttons and the arrow keys step through a fixed tour. No free walking. *Since 14 December 2026:* drag to look around from each stop (this replaced swipe), click the exhibit you are at to interact, click a doorway to change room |
+| Navigation | **Click or tap** an exhibit and the camera glides to it. **Prev/next** buttons and the arrow keys step through a fixed tour. No free walking. *Since 14 December 2026:* click the exhibit you are at to interact, click a doorway to change room, and the camera walks between stops. Drag-to-look was tried and removed |
 | Ask | The same Ask component as an overlay. Each result has a **"Show me"** button that glides the camera to its exhibit |
 | Fallback | No WebGL: a card linking to the regular site. Reduced motion or a small or low-end device: a calm notice with **"Regular site"** and **"Try anyway"** |
 | Entry | "Gallery" in the nav, plus a quiet text link under the hero buttons |
@@ -207,9 +207,11 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
    - Lighthouse on `/` and `/gallery`, then a Lighthouse gate in CI.
    - Fix the 7 px nav overflow at 320 px.
 
-7. **Gallery look-around and interactions** (done 14 December 2026): drag to look around (yaw wraps, pitch capped, "Face the exhibit" button), click the current exhibit to step closer (work objects spin or rush; kiosk opens Ask), doorways are clickable. *Open:* the owner tries it on a real phone; maybe keyboard look-around (e.g. Q/E).
+7. **Gallery interactions** (done 14 December 2026; drag-to-look was later removed, see 9): click the current exhibit to step closer (work objects spin or rush; kiosk opens Ask), doorways are clickable. *Open:* the owner tries it on a real phone; maybe keyboard look-around (e.g. Q/E).
 
 8. **Walks between stops** (done 14 December 2026): Next/Previous now walk the camera (along walls, across rooms, through doorways) instead of fading, so the visitor sees how they moved. Fades only for very long jumps and reduced motion. *Open:* the owner checks it feels calm on a real phone; tune `duration` in `CameraRig` if it feels slow or fast.
+
+9. **Bigger, livelier rooms** (done 14 December 2026): the owner didn't like drag-to-look, so it was removed (swipe is back on phones). Rooms are larger (13 m wide, 6 m walls, 15 m lobby, 3.2 m doorways) and have skylights, windows with a drawn sky and hills, low-poly plants, and four slow walking figures (still with reduced motion). *Open:* the owner tries it on a phone; the walking figures render every frame, so check battery and smoothness on a mid-range Android.
 
 ### Hand-off prompt for the next chat
 

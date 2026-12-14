@@ -60,15 +60,20 @@ export interface Gallery {
   exhibits: Exhibit[];
 }
 
-export const WALL_HEIGHT = 4.2;
-export const DOOR = { width: 2.2, height: 2.9 } as const;
+export const WALL_HEIGHT = 6;
+export const DOOR = { width: 3.2, height: 3.8 } as const;
 
 const EYE = 1.6;
-const ROOM_WIDTH = 9;
-const LOBBY_DEPTH = 11;
+const ROOM_WIDTH = 13;
+const LOBBY_DEPTH = 15;
 const WALL_INSET = 0.08;
-const PROJECT_SPACING = 6.5;
-const WORK_SPACING = 4.5;
+const PROJECT_SPACING = 8;
+const WORK_SPACING = 6;
+/** How far the camera stands from the wall it looks at, in metres. */
+const PROJECT_VIEW = 4.4;
+const WORK_VIEW = 7.2;
+/** How far from the doorway wall the first exhibit hangs. */
+const FIRST_STOP = 5;
 
 /**
  * Where the i-th of n exhibits hangs: down the first wall (away from the door), then back along
@@ -88,7 +93,7 @@ function introExhibit(): Exhibit {
     eyebrow: "Gallery",
     title: profile.name,
     subtitle: profile.role,
-    body: [profile.headline, "Drag to look around, click anything to go to it, or walk through with the arrows. Go straight to Projects or Work below."],
+    body: [profile.headline, "Walk through with the arrows or a swipe, click anything to go to it, or go straight to Projects or Work below."],
     tags: [],
     links: [],
     position: [0, 0, LOBBY_DEPTH - 1],
@@ -101,9 +106,8 @@ function introExhibit(): Exhibit {
 function projectExhibits(room: Room): Exhibit[] {
   return projects.map((project, i) => {
     const { firstWall: left, slot } = wallSlot(i, projects.length);
-    const z = -4 - slot * PROJECT_SPACING;
+    const z = -FIRST_STOP - slot * PROJECT_SPACING;
     const x = left ? room.x[0] + WALL_INSET : room.x[1] - WALL_INSET;
-    const centre = (room.x[0] + room.x[1]) / 2;
     const links: ExhibitLink[] = [{ label: "Read the case study", href: `/projects/${project.slug}` }];
     if (project.live) links.push({ ...project.live, external: true });
     return {
@@ -119,7 +123,7 @@ function projectExhibits(room: Room): Exhibit[] {
       links,
       position: [x, 0, z],
       rotationY: left ? Math.PI / 2 : -Math.PI / 2,
-      camera: { position: [centre + (left ? 0.4 : -0.4), EYE, z], target: [x, EYE + 0.35, z] },
+      camera: { position: [x + (left ? PROJECT_VIEW : -PROJECT_VIEW), EYE, z], target: [x, EYE + 0.35, z] },
       askPrefixes: [projectDocPrefix(project.slug)],
     };
   });
@@ -151,8 +155,7 @@ function workExhibits(room: Room): Exhibit[] {
     const wallX = right ? room.x[1] : room.x[0];
     const facing = right ? -1 : 1;
     const plinthX = wallX + facing * 1.9;
-    const z = -4 - slot * WORK_SPACING;
-    const centre = (room.x[0] + room.x[1]) / 2;
+    const z = -FIRST_STOP - slot * WORK_SPACING;
     return {
       id: `work-${i}`,
       kind: "work",
@@ -172,7 +175,7 @@ function workExhibits(room: Room): Exhibit[] {
       position: [plinthX, 0, z],
       rotationY: right ? -Math.PI / 2 : Math.PI / 2,
       camera: {
-        position: [centre + facing * 3.1, 1.85, z],
+        position: [wallX + facing * WORK_VIEW, 1.85, z],
         target: [wallX + facing * 0.9, 1.55, z],
       },
       askPrefixes: roles.map(roleDocPrefix),
@@ -200,7 +203,7 @@ function aiExhibit(): Exhibit {
   };
 }
 
-const depthFor = (stops: number, spacing: number) => 4 + Math.max(0, stops - 1) * spacing + 3.5;
+const depthFor = (stops: number, spacing: number) => FIRST_STOP + Math.max(0, stops - 1) * spacing + 5;
 
 /** The whole gallery: rooms, then every stop on the tour (lobby, Projects room, Work room, back to the kiosk). */
 export function buildGallery(): Gallery {
@@ -244,10 +247,10 @@ export function clampToRoom(room: Room, [x, y, z]: Vec3, margin = 0.35): Vec3 {
 export type Transition = "walk" | "fade";
 
 /** Trips longer than this, in metres, fade instead of walking, so no walk drags on. */
-export const MAX_WALK = 30;
+export const MAX_WALK = 42;
 
 /** How far inside a room, and out into the lobby, the walk passes through a doorway, in metres. */
-const DOOR_STEP = { inside: 1.3, outside: 2.2 };
+const DOOR_STEP = { inside: 1.6, outside: 2.6 };
 
 /** How far the camera turns between two stops, in radians, looking across the floor. */
 export function turnBetween(from: Exhibit, to: Exhibit): number {
