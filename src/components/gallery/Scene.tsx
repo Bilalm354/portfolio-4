@@ -24,7 +24,7 @@ import {
 } from "@/lib/gallery/exhibits";
 import { stepCloser, wrapAngle } from "@/lib/gallery/look";
 import { Decor, Skylights } from "./Decor";
-import { COLORS, floorTexture, numberWallTexture, signTexture, textTexture } from "./textures";
+import { ANISOTROPY, COLORS, floorTexture, numberWallTexture, signTexture, textTexture } from "./textures";
 
 interface SceneProps {
   rooms: Room[];
@@ -68,9 +68,9 @@ export default function Scene({
   return (
     <Canvas
       frameloop="demand"
-      dpr={[1, 1.75]}
+      dpr={[1, 2.5]}
       camera={{ fov: 50, near: 0.1, far: 80, position: exhibits[0].camera.position }}
-      gl={{ antialias: true }}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
       aria-hidden
     >
       <color attach="background" args={[COLORS.wall]} />
@@ -115,7 +115,7 @@ export default function Scene({
             key={room.id}
             position={[(room.x[0] + room.x[1]) / 2, 0.004, (room.z[0] + room.z[1]) / 2]}
             scale={[room.x[1] - room.x[0], room.z[1] - room.z[0]]}
-            resolution={512}
+            resolution={1024}
             far={1.6}
             blur={2.4}
             opacity={0.38}
@@ -369,7 +369,7 @@ function usePlaque(exhibit: Exhibit, width: number, height: number) {
 
 function ProjectFrame({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select }) {
   const screenshot = useTexture(exhibit.image!, (texture) => {
-    texture.anisotropy = 8;
+    texture.anisotropy = ANISOTROPY;
   });
   const plaque = usePlaque(exhibit, 1024, 360);
   const [hovered, hover] = useHover();
@@ -439,7 +439,7 @@ function Phone({ animate, poke }: SymbolProps) {
   });
   return (
     <group ref={group} position={[0, 0.5, 0]} rotation-y={-0.35}>
-      <RoundedBox args={[0.46, 0.9, 0.06]} radius={0.05}>
+      <RoundedBox args={[0.46, 0.9, 0.06]} radius={0.05} smoothness={8}>
         <meshStandardMaterial color={COLORS.accent} roughness={0.4} />
       </RoundedBox>
       <mesh position={[0, 0, 0.031]}>
@@ -463,17 +463,17 @@ function Queue({ animate, poke }: SymbolProps) {
   return (
     <group position={[0, 0.2, 0]}>
       {[-0.6, 0.6].map((x) => (
-        <RoundedBox key={x} args={[0.32, 0.38, 0.32]} radius={0.04} position={[x, 0, 0]}>
+        <RoundedBox key={x} args={[0.32, 0.38, 0.32]} radius={0.04} smoothness={8} position={[x, 0, 0]}>
           <meshStandardMaterial color={COLORS.accent} roughness={0.45} />
         </RoundedBox>
       ))}
       <mesh rotation-z={Math.PI / 2}>
-        <cylinderGeometry args={[0.075, 0.075, 0.9, 24, 1, true]} />
+        <cylinderGeometry args={[0.075, 0.075, 0.9, 48, 1, true]} />
         <meshStandardMaterial color={COLORS.accentSoft} transparent opacity={0.55} />
       </mesh>
       {Array.from({ length: count }, (_, i) => (
         <mesh key={i} ref={(m) => void (dots.current[i] = m)} position={[-0.38 + (i / count) * 0.76, 0, 0]}>
-          <sphereGeometry args={[0.04, 16, 12]} />
+          <sphereGeometry args={[0.04, 24, 16]} />
           <meshStandardMaterial color={COLORS.accent} />
         </mesh>
       ))}

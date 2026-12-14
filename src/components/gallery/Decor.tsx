@@ -86,12 +86,12 @@ function Plant({ plant, seed }: { plant: PlantSpot; seed: number }) {
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, potHeight / 2, 0]}>
-        <cylinderGeometry args={[0.24 * size, 0.18 * size, potHeight, 20]} />
+        <cylinderGeometry args={[0.24 * size, 0.18 * size, potHeight, 48]} />
         <meshStandardMaterial color={COLORS.plinth} roughness={0.8} />
       </mesh>
       {leaves.map((leaf, i) => (
         <mesh key={i} position={[...leaf.position]} rotation-y={seed + i}>
-          <icosahedronGeometry args={[leaf.radius, 0]} />
+          <icosahedronGeometry args={[leaf.radius, 1]} />
           <meshStandardMaterial color={leaf.color} flatShading roughness={0.9} />
         </mesh>
       ))}
@@ -129,11 +129,11 @@ function Person({ walker, animate }: { walker: Walker; animate: boolean }) {
     <group ref={group}>
       <group ref={body}>
         <mesh position={[0, 1.2, 0]}>
-          <capsuleGeometry args={[0.19, 0.55, 6, 16]} />
+          <capsuleGeometry args={[0.19, 0.55, 12, 32]} />
           <meshStandardMaterial color={walker.color} roughness={0.85} />
         </mesh>
         <mesh position={[0, 1.72, 0]}>
-          <sphereGeometry args={[0.13, 20, 16]} />
+          <sphereGeometry args={[0.13, 40, 28]} />
           <meshStandardMaterial color={walker.color} roughness={0.85} />
         </mesh>
       </group>
@@ -141,7 +141,7 @@ function Person({ walker, animate }: { walker: Walker; animate: boolean }) {
         // Each leg swings from the hip.
         <group key={dx} position={[dx, 0.86, 0]} ref={(g) => void (legs.current[i] = g)}>
           <mesh position={[0, -0.43, 0]}>
-            <capsuleGeometry args={[0.07, 0.62, 4, 10]} />
+            <capsuleGeometry args={[0.07, 0.62, 8, 20]} />
             <meshStandardMaterial color={COLORS.accent} roughness={0.8} />
           </mesh>
         </group>
