@@ -90,6 +90,24 @@ Exhibits are generated from `src/content/` (projects, experience), so the hall, 
 
 **How it's built:** `src/lib/gallery/` holds the pure parts (exhibit layout from content, device check), tested in `tests/gallery.test.ts`. `src/components/gallery/` holds the overlay UI (`Gallery.tsx`) and the R3F scene (`Scene.tsx`), loaded with `next/dynamic` (`ssr: false`), so three.js (about 245 KB gzipped) downloads only after the gallery opens. Plaques and the floor are drawn on canvases in code, with no font or model files. The camera frames each exhibit in the space beside the info card and pulls back on narrow screens.
 
+### Gallery v2 (built 14 December 2026)
+
+Decided with the owner (all four recommendations taken):
+
+| | Decision |
+|---|---|
+| Rooms | **Lobby hub.** The lobby holds the AI kiosk and the owner's name, with two doorways in its back wall: **Projects** (left) and **Work** (right). The tour goes lobby → Projects → Work → back to the kiosk. The camera walks through the doorways (`travelPath`), never through walls. Still no free walking |
+| Number walls | **CV numbers only**, and a test checks every number appears word for word in the role's points: MyNPF "550,000 registered users", "2 million API requests a month"; lending "225,000+ applications", "100+ production incidents resolved"; Wren "Web ↔ 3D, planner and renderer kept in sync" (no number). "40% less database load" and "14 releases" are not in the CV, so they are not used |
+| Objects | **Generic, built in code, with subtle motion** only while you stand at them (none with reduced motion): a blank phone with a glowing screen (MyNPF), messages flowing along a queue between two services (lending), a low-poly L-shaped kitchen run turning slowly (Wren). Nothing from the real products |
+| Tech marks | The tools named in each role's points, as navy chips on the number wall (`stack` in `experience.ts`, also tested against the points) |
+| Look | Soft **contact shadows** (one per room, rendered once). Still always light; no night hall |
+| Screenshots | Retaken at **2048 × 1280** (1280 × 800 layout at 1.6×) and checked by eye |
+| Links | Each project exhibit links to its case study and to the live site ("Play it", "Try it", "binday.org"), opening in a new tab |
+
+Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`, `symbol`); the floor plan and paths in `src/lib/gallery/exhibits.ts` (`buildGallery`, `roomAt`, `travelPath`, `clampToRoom`).
+
+**Still to do:** try v2 on real phones (the Work room is 9 m wide, so number walls are only just fully visible at 360 px), then Lighthouse on `/gallery`.
+
 ## 5. Content inventory (first drafts)
 
 | Piece | One-liner | Stack highlights | Live |
@@ -161,4 +179,5 @@ Decisions still open (yours to make):
 
 - Everything in §7 (local LLM answers, abstract sculptures, arcade cabinet, free walking, a dedicated AI project, blog).
 - Everything in §8 (domain move to bilalminhas.com, AI Print Shop, LinkedIn, a CV download).
-- **Gallery v2:** more rooms (lobby + Work/Projects/AI rooms as first sketched), soft shadows, or a dark "night" hall for dark mode?
+- ~~Gallery v2~~: decided and built (§4, Gallery v2). A dark "night" hall was not wanted.
+- **Ask evals dropped to 73% right answer first** (94% in the top 3) after the CV alignment; the build threshold still passes. Worth adding or adjusting eval questions.

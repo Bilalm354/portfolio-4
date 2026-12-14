@@ -71,8 +71,10 @@ export function textTexture(
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, width, height);
+  if (background !== "transparent") {
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+  }
   ctx.textBaseline = "top";
   ctx.textAlign = align;
   const x = align === "center" ? width / 2 : padding;
@@ -114,4 +116,103 @@ export function floorTexture(): CanvasTexture {
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.anisotropy = 8;
   return texture;
+}
+
+function canvas2d(width: number, height: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return { canvas, ctx: canvas.getContext("2d")! };
+}
+
+function toTexture(canvas: HTMLCanvasElement) {
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+/** Shrinks a font until the text fits the width. */
+function fitFont(ctx: CanvasRenderingContext2D, text: string, size: number, kind: "sans" | "serif", width: number) {
+  let px = size;
+  do {
+    ctx.font = `400 ${px}px ${fontFamily(kind)}`;
+    px -= 4;
+  } while (ctx.measureText(text).width > width && px > 20);
+}
+
+/**
+ * Big figures painted on the wall behind a work plinth, with the tools used as small navy marks.
+ * Transparent, so the wall shows through.
+ */
+export function numberWallTexture(figures: { value: string; label: string }[], stack: string[]): CanvasTexture {
+  const width = 2048;
+  const height = 1024;
+  const { canvas, ctx } = canvas2d(width, height);
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "center";
+  const columns = Math.max(1, figures.length);
+  const columnWidth = width / columns;
+  figures.forEach((figure, i) => {
+    const x = columnWidth * (i + 0.5);
+    ctx.fillStyle = COLORS.accent;
+    fitFont(ctx, figure.value, 250, "serif", columnWidth - 140);
+    ctx.fillText(figure.value, x, 420);
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = `400 58px ${fontFamily("sans")}`;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+    ctx.fillText(figure.label, x, 520);
+  });
+  if (figures.length > 1) {
+    ctx.fillStyle = "rgba(26, 52, 112, 0.25)";
+    for (let i = 1; i < columns; i++) ctx.fillRect(columnWidth * i - 2, 230, 4, 300);
+  }
+  // Tools as simple navy chips, centred in a row (wrapping onto a second row if needed).
+  ctx.font = `500 46px ${fontFamily("sans")}`;
+  const chips = stack.map((name) => ({ name, w: ctx.measureText(name).width + 64 }));
+  const gap = 24;
+  const rows: { name: string; w: number }[][] = [[]];
+  let rowWidth = 0;
+  for (const chip of chips) {
+    if (rowWidth + chip.w > width - 200 && rows.at(-1)!.length) {
+      rows.push([]);
+      rowWidth = 0;
+    }
+    rows.at(-1)!.push(chip);
+    rowWidth += chip.w + gap;
+  }
+  rows.forEach((row, r) => {
+    const total = row.reduce((sum, c) => sum + c.w, 0) + gap * (row.length - 1);
+    let x = (width - total) / 2;
+    const y = 680 + r * 110;
+    for (const chip of row) {
+      ctx.fillStyle = COLORS.accent;
+      ctx.beginPath();
+      ctx.roundRect(x, y, chip.w, 84, 42);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(chip.name, x + chip.w / 2, y + 44);
+      x += chip.w + gap;
+    }
+  });
+  return toTexture(canvas);
+}
+
+/** A room name painted above a doorway or on a far wall. Transparent background. */
+export function signTexture(text: string, caption?: string): CanvasTexture {
+  const { canvas, ctx } = canvas2d(1024, 320);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = COLORS.ink;
+  fitFont(ctx, text, 150, "serif", 940);
+  ctx.fillText(text, 512, caption ? 120 : 160);
+  if (caption) {
+    ctx.fillStyle = COLORS.accent;
+    ctx.font = `400 44px ${fontFamily("sans")}`;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "5px";
+    ctx.fillText(caption.toUpperCase(), 512, 250);
+  }
+  return toTexture(canvas);
 }

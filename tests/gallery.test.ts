@@ -2,33 +2,78 @@ import { describe, expect, it } from "vitest";
 import { experience } from "@/content/experience";
 import { projects } from "@/content/projects";
 import { buildDocs } from "@/lib/ask/docs";
-import { buildExhibits, exhibitIndexForDoc, groupRoles, hallEndZ, HALL, yearsOf } from "@/lib/gallery/exhibits";
+import {
+  buildGallery,
+  exhibitIndexForDoc,
+  groupRoles,
+  type Room,
+  roomAt,
+  travelPath,
+  type Vec3,
+  yearsOf,
+} from "@/lib/gallery/exhibits";
 import { assessSupport } from "@/lib/gallery/support";
 
-const exhibits = buildExhibits();
+const { rooms, exhibits } = buildGallery();
+const roomOf = (id: string) => rooms.find((r) => r.id === id)!;
+const inside = (room: Room, [x, , z]: Vec3) => x >= room.x[0] && x <= room.x[1] && z >= room.z[0] && z <= room.z[1];
 
 describe("gallery exhibits", () => {
-  it("tours the entrance, every project, every product worked on, then the AI kiosk", () => {
+  it("tours the lobby, every project, every product worked on, then the AI kiosk", () => {
     expect(exhibits[0].kind).toBe("intro");
     expect(exhibits.at(-1)?.kind).toBe("ai");
     expect(exhibits.filter((e) => e.kind === "project")).toHaveLength(projects.length);
     expect(exhibits.filter((e) => e.kind === "work")).toHaveLength(groupRoles(experience).length);
+    expect(exhibits.map((e) => e.room).filter((r, i, all) => r !== all[i - 1])).toEqual([
+      "lobby",
+      "projects",
+      "work",
+      "lobby",
+    ]);
   });
 
-  it("has unique ids and walks steadily down the hall", () => {
+  it("has unique ids", () => {
     expect(new Set(exhibits.map((e) => e.id)).size).toBe(exhibits.length);
-    const zs = exhibits.map((e) => e.camera.position[2]);
-    for (let i = 1; i < zs.length; i++) expect(zs[i]).toBeLessThanOrEqual(zs[i - 1] + 0.001);
   });
 
-  it("keeps every exhibit and camera inside the hall", () => {
-    const end = hallEndZ(exhibits);
+  it("keeps every exhibit and its camera inside its own room", () => {
     for (const e of exhibits) {
-      for (const [x, , z] of [e.position, e.camera.position]) {
-        expect(Math.abs(x), e.id).toBeLessThanOrEqual(HALL.width / 2);
-        expect(z, e.id).toBeLessThanOrEqual(HALL.startZ);
-        expect(z, e.id).toBeGreaterThan(end);
+      const room = roomOf(e.room);
+      expect(inside(room, e.position), e.id).toBe(true);
+      expect(inside(room, e.camera.position), e.id).toBe(true);
+      expect(roomAt(rooms, e.camera.position).id, e.id).toBe(e.room);
+    }
+  });
+
+  it("walks between rooms only through doorways", () => {
+    for (const from of exhibits) {
+      for (const to of exhibits) {
+        const path = travelPath(rooms, from.camera.position, to.camera.position);
+        for (let i = 1; i < path.length; i++) {
+          const [a, b] = [path[i - 1], path[i]];
+          // A step that crosses the wall line z = 0 must do so straight through a doorway.
+          if (Math.sign(a[2]) !== Math.sign(b[2])) {
+            expect(a[0], `${from.id} → ${to.id}`).toBe(b[0]);
+            const door = rooms.find((r) => r.doorX === a[0]);
+            expect(door, `${from.id} → ${to.id}`).toBeDefined();
+          }
+        }
       }
+    }
+  });
+
+  it("gives every project a case study and a link to try it", () => {
+    for (const e of exhibits.filter((x) => x.kind === "project")) {
+      expect(e.links[0].href).toMatch(/^\/projects\//);
+      expect(e.links.some((l) => l.external && l.href.startsWith("https://")), e.id).toBe(true);
+    }
+  });
+
+  it("gives every work exhibit an object and a number wall", () => {
+    for (const e of exhibits.filter((x) => x.kind === "work")) {
+      expect(e.symbol, e.id).toBeDefined();
+      expect(e.figures?.length, e.id).toBeGreaterThan(0);
+      expect(e.tags.length, e.id).toBeGreaterThan(0);
     }
   });
 
