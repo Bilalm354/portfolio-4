@@ -6,15 +6,15 @@ Living plan for the new bilalminhas.com. Update it as decisions change.
 
 | | Decision |
 |---|---|
-| Target roles | Full-stack & mobile Software Engineer, AI Engineer |
+| Target roles | Full-stack & mobile Software Engineer who builds with agentic development (decided 14 December 2026; was "Software & AI Engineer") |
 | Main audience | Recruiters (60-second skim), then engineers who dig deeper |
 | Feel | Clean, minimalist, crisp. Light mode: white with navy text and accents. Dark mode: navy with white text and accents (December 2026) |
-| Message | Full-stack & mobile engineer, modest and friendly in tone; facts match the CV (14 December 2026) |
+| Message | Full-stack & mobile software engineer who builds reliable software with agentic development; modest and friendly in tone; facts match the CV (14 December 2026, see §11) |
 | Running cost | **£0.** No paid APIs, no server-side LLM, nothing anyone can abuse to run up a bill |
 | Time | About 3 hours a week. Not urgent, but a working site soon |
 | Professional work | Words only: no screenshots, diagrams or code from Novuna or Wren |
 | Privacy | No phone number on the site. Email link only |
-| Domain | Hosted on Vercel now; bilalminhas.com to be transferred later (see §8) |
+| Domain | **Live at www.bilalminhas.com** (apex redirects to www; December 2026) |
 
 **Main idea:** the site should show the skills simply by existing. It runs AI **in the visitor's browser**: free, private, impossible to abuse, and unusual enough that an AI-engineering interviewer will ask about it.
 
@@ -110,28 +110,33 @@ Exhibits are generated from `src/content/` (projects, experience), so the hall, 
 | **0. Planning** (this session) | This plan; project READMEs updated | done |
 | **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel | **done** (domain switch pending) |
 | **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (85% right answer first, 94% in top 3) |
-| **3. Gallery v1** | R3F gallery, one hall, click-to-travel, plaques, Ask drives the camera, fallbacks (design in §4) | **in progress** |
+| **3. Gallery v1** | R3F gallery, one hall, click-to-travel, plaques, Ask drives the camera, fallbacks (design in §4) | **done**; v2 in §11 |
 | **4. Polish** | OG images, analytics (free tier, privacy-friendly), Lighthouse gate in CI, case-study pages | 1–2 weeks |
-| **Later** (decide first, §7) | Local LLM answers, abstract work sculptures, arcade cabinet, free walking, a dedicated AI project | — |
+| **Next** | See §11 | — |
 
 Stack: Next.js (App Router, static export where possible), TypeScript, CSS Modules, React Three Fiber + drei for the gallery, transformers.js for Ask, Vitest + Playwright, GitHub Actions, Vercel Hobby (free).
 
-## 7. Deferred: expensive in time or tokens, to discuss before building
+## 7. Deferred ideas: decided 14 December 2026
 
-1. **Local LLM answers (Ask v2).** Is a 0.5–1.5 GB optional download acceptable? Which devices must it work on?
-2. **Abstract sculptures for work exhibits.** These are the most design-heavy part. Plain plaques could do first.
-3. **Arcade cabinet that plays Kart Racer 3 in the gallery.** An iframe on a 3D screen is fiddly with input and on phones.
-4. **Free-walk controls.** Phones make this hard. Is click-to-travel enough?
-5. **A dedicated AI project.** Since the CV has little AI work, the best candidate is **extending Bin Day**: an LLM extraction agent that reads council web pages and PDFs to add councils the scraper library can't handle. It would use structured output and validation against the existing watchdogs, plus an eval set of known schedules, all on Gemini's free tier. It's a real product with real users, so it makes a strong interview story. Alternatives: an in-browser AI coach for PostGameClarity, or an eval harness for Bin Day's Gemini triage.
-6. **Blog / write-ups.** One short write-up per project (decisions and trade-offs) helps engineers but costs writing time.
+| Idea | Decision |
+|---|---|
+| Local LLM answers (Ask v2) | **Dropped.** The download is too heavy for recruiters, and Ask already shows on-device AI |
+| Abstract sculptures for work exhibits | **Replaced** by number walls, a symbolic object per role and tech-stack symbols (§11, gallery v2) |
+| Arcade cabinet playing Kart Racer 3 | **Dropped.** A "Play it" link on each project exhibit does the job |
+| Free-walk controls | **Dropped.** Click-to-travel stays |
+| Dedicated AI project (Bin Day extraction agent) | **Not planned.** It matters less now the positioning is software engineering with agentic development |
+| Blog / write-ups | **Dropped** |
+| Gallery soft shadows, dark "night" hall | **Dropped.** Polish nobody hiring will notice |
+| Side feedback banner | **Dropped.** It looks unfinished and a form needs a backend. A footer "Feedback" mailto link instead |
 
-## 8. Open questions
+## 8. Open questions: answered
 
-- **Domain:** bilalminhas.com isn't in your Vercel account (only binday.org and ai-print-shop.com are). Which registrar is it with, and is it currently on GitHub Pages or Netlify? You'll need to change its DNS records to point at Vercel when phase 1 ships.
-- **AI Print Shop:** is it still live and worth showing?
-- **Links:** LinkedIn URL? Which email to show?
-- **CV PDF:** offer a download? It would need a copy without the phone number.
-- **Styling:** CSS Modules (like TwoWay) or Tailwind (like PostGameClarity)?
+- **Domain:** moved. `www.bilalminhas.com` is primary on Vercel and `bilalminhas.com` 308-redirects to it.
+- **LinkedIn:** https://www.linkedin.com/in/bilal-minhas-29380b168
+- **CV:** the Google Doc, with the phone number removed (14 December 2026). The site links to its PDF export: `https://docs.google.com/document/d/1FHzaHQE2R8jK0bv6rl2TZqD8Hq2swN-KYv-3TuFMG74/export?format=pdf`. Never commit a copy of the CV with a phone number.
+- **AI Print Shop:** not shown.
+- **Email:** the Gmail address already on the site.
+- **Styling:** CSS Modules (done).
 
 ## 9. Things found while reviewing the repos
 
@@ -139,26 +144,46 @@ Stack: Next.js (App Router, static export where possible), TypeScript, CSS Modul
 - **Phone number and partner's name in public repos.** Bin Day's `docs/SPEC.md` and `CLAUDE.md` contain your phone number. The README copy has been removed, but it remains in git history. TwoWay names your partner in its code defaults and `SPEC.md`.
 - **TwoWay's `SPEC.md`** had unresolved merge-conflict markers (fixed).
 
-## 10. Handover: next tasks and decisions for Bilal (December 2026)
+## 10. Handover (first pass, December 2026)
 
-Decisions made without you, which you can overturn:
+Superseded by §11. Still true:
 
 - **Content follows the CV (14 December 2026):** the Google Doc "BilalMinhasCV" is the source of truth. Role "Full-Stack & Mobile Software Engineer", headline "I'm a software engineer who enjoys building useful, reliable apps" (no full stop; toned down: the owner wants a modest, friendly voice, not boastful), intro, experience (Wren now split into two roles), skills and education were rewritten from it, and a LinkedIn button was added. Claims not in the CV ("architected", "led", "40% less database load") were removed. When the CV changes, update `src/content/` to match. Never copy the phone number from it.
 - **Colours:** light mode is white `#ffffff` with navy ink `#0d1b3e` and a navy accent `#1a3470`. Dark mode is navy `#0b1733` with white text and white primary buttons. The 3D gallery is always light, with the navy accent. Tokens are at the top of `src/app/globals.css`.
 - **The gallery's nav link is hidden below 392 px wide** so the nav fits. The hero still links to it.
 - **Gallery screenshots** are committed WebPs from `npm run gallery:shots`. The script swaps the second TwoWay traveller's name for "Sam" and removes phone numbers. Re-run it when a project's look changes, and check the images before committing.
 
-Next tasks, roughly in priority order:
+## 11. Next steps, in priority order (agreed 14 December 2026)
 
-1. **Try the gallery on real phones** (iOS Safari, a mid-range Android). Check that swipes, taps and frame rate feel right. Headless tests used software WebGL only.
-2. **Lighthouse on `/gallery` and `/`**, then add the Lighthouse gate in CI (phase 4).
-3. **The nav still overflows by about 7 px at 320 px wide** (very old phones). Possible fixes: a smaller name, or a menu button.
-4. **The "about" text** still says "I care about the boring parts that make software trustworthy". It fits the new message, but you may want to mention AI engineering there too.
-5. **Ask evals** are at 85% right answer first and 94% in the top 3. Consider adding eval questions about AI engineering and measurement in `src/lib/ask/evals.ts`.
-6. **Phase 4 polish:** OG images per project, privacy-friendly analytics, case-study write-ups.
+The owner is applying for jobs now, so what a recruiter sees first comes first.
 
-Decisions still open (yours to make):
+1. **CV and links**
+   - Add a `/cv` route that redirects to the Google Doc PDF export (§8), so the site has one clean URL and the owner only edits the Doc.
+   - Add LinkedIn to `profile.ts`, the header or hero buttons, and the contact section.
+2. **Positioning**
+   - Role: **"Full-Stack & Mobile Software Engineer"**, matching the CV and LinkedIn.
+   - New headline about agentic development, for example "I ship reliable software fast, using agentic development with tests that keep it honest." Remove "AI Engineer" wording.
+   - Update the About text and `siteUrl` (`https://www.bilalminhas.com`, the primary domain), then add or update Ask eval questions (e.g. "Does he use AI agents?").
+3. **Regular site fixes**
+   - **Experience:** group roles under each company (Novuna once, with three roles). Put a hairline divider between roles in the right-hand column only; keep full-width lines for sections.
+   - **Skills:** move out of About into their own small grid.
+   - **Dark-mode contrast:** text already passes (muted is 8.9:1 on cards), but `--line` is 1.5:1. Brighten lines and card borders, and make chip text and date labels a little larger.
+   - **Project cards:** add one result each (users, councils, size, load time).
+   - **Footer:** add a "Feedback" mailto link.
+   - **Redirect `bilal-minhas.vercel.app`** to `www.bilalminhas.com` to avoid duplicate content.
+4. **"How I build" section** (on `/how-it-works` or its own page): the agentic workflow behind this site. Written plans, AGENTS.md, CI that gates on lint, types, tests and Ask evals. The repo is the proof.
+5. **Gallery v2**
+   - **Rooms:** a lobby with the AI kiosk, then a **Projects room** and a **Work room**.
+   - **Screenshots:** retake at 2× (2048×1280, now 1024×640) and check each by eye.
+   - **Work exhibits:** replace the cubes with (a) **number walls**, big wall type such as "550,000 users", "40% less database load", "14 releases, zero downtime"; (b) **one symbolic object per role**, all generic (a blank phone for MyNPF, particles flowing through queues for the lending platform, a low-poly kitchen for Wren); (c) **tech-stack symbols** as simple navy marks. Words-only rule still applies: nothing from the real products.
+   - **"Play it" link** to the live site on each project exhibit.
+6. **Checks**
+   - The owner tries the gallery on real phones (iOS Safari, a mid-range Android).
+   - Lighthouse on `/` and `/gallery`, then a Lighthouse gate in CI.
+   - Fix the 7 px nav overflow at 320 px.
 
-- Everything in §7 (local LLM answers, abstract sculptures, arcade cabinet, free walking, a dedicated AI project, blog).
-- Everything in §8 (domain move to bilalminhas.com, AI Print Shop, LinkedIn, a CV download).
-- **Gallery v2:** more rooms (lobby + Work/Projects/AI rooms as first sketched), soft shadows, or a dark "night" hall for dark mode?
+### Hand-off prompt for the next chat
+
+> Read AGENTS.md and PLAN.md §11 in my portfolio repo. Do items 1 and 2 (CV link, LinkedIn, new positioning), then item 3. Run lint, typecheck, tests and build, show light and dark screenshots at desktop and 360 px, push, and give me the preview link. Update PLAN.md as items are done.
+
+Gallery v2 (item 5) is large: start it in its own chat with "Read AGENTS.md and PLAN.md §11 item 5, ask me any design questions with recommendations, then build gallery v2."
