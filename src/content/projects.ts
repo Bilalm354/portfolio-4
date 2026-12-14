@@ -7,7 +7,8 @@ const allProjects: Project[] = [
     tagline: "A 3D kart racer for phones that loads in under two seconds.",
     period: "2026",
     summary:
-      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race three AI rivals, or chase your own ghost for the global leaderboard. Every kart, track, tree and sound is generated in code, so the whole game is about 170 KB.",
+      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race three AI rivals, or chase your own ghost for the global leaderboard. Every kart, track, tree and sound is generated in code, so the whole game is about 165 KB gzipped.",
+    result: "About 165 KB gzipped; every leaderboard lap is re-simulated on the server",
     stack: ["TypeScript", "three.js", "Vite", "Vercel Functions", "Neon Postgres", "Vitest", "Playwright"],
     highlights: [
       {
@@ -37,6 +38,7 @@ const allProjects: Project[] = [
     period: "2025 – now",
     summary:
       "Sign up with a postcode and Bin Day sends one short text the evening before collection, saying exactly which bins to put out. It covers councils that publish data in very different ways, checks its own accuracy every day, and uses AI to triage problems.",
+    result: "Checks its own schedules every day and flags anything odd",
     stack: ["Next.js", "TypeScript", "Supabase Postgres", "Drizzle", "Python", "GitHub Actions", "Vercel Cron", "Gemini API"],
     highlights: [
       {
@@ -66,6 +68,7 @@ const allProjects: Project[] = [
     period: "2026",
     summary:
       "Turns the heart-rate and GPS data from a Garmin watch into clear match reports: distance, sprints, work rate, heart-rate zones, a heat map of where you played, and whether your training load is rising too fast. Matches stay in the browser: no account and no database.",
+    result: "No account and no database: every match stays on your device",
     stack: ["Next.js 16", "React 19", "TypeScript", "IndexedDB (Dexie)", "Recharts", "Vitest"],
     highlights: [
       {
@@ -91,6 +94,7 @@ const allProjects: Project[] = [
     period: "2026",
     summary:
       "Compares meetup cities by the real combined cost: every traveller's flights and bag fees plus one shared hotel. It lines up arrival times, warns about split-airport traps and links straight to the booking pages.",
+    result: "£0 to run: live fares from a free tier, cached for 12 hours",
     stack: ["Next.js 16", "React 19", "TypeScript", "SerpApi (Google Flights)", "Vercel Runtime Cache", "Vitest"],
     highlights: [
       {

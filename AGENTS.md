@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Project
 
-Bilal Minhas's portfolio, aimed at recruiters first (a 60-second skim) and engineers second, for **full-stack, mobile and AI engineering** roles. The owner's CV (Google Doc "BilalMinhasCV") is the source of truth for role, experience, skills and numbers: the site must not claim more than it does. Live at https://bilal-minhas.vercel.app; it will later move to bilalminhas.com. `PLAN.md` holds the plan, the phases, past decisions (§4 gallery, §10 handover) and the questions still open (§7, §8). Read it before starting new work, and update it when a decision changes.
+Bilal Minhas's portfolio, aimed at recruiters first (a 60-second skim) and engineers second, for **full-stack and mobile Software Engineer** roles, positioned as an engineer who builds with agentic development. The owner's CV (Google Doc "BilalMinhasCV") is the source of truth for role, experience, skills and numbers: the site must not claim more than it does. Live at https://www.bilalminhas.com (also https://bilal-minhas.vercel.app). `PLAN.md` holds the plan, the phases, past decisions (§4 gallery, §10 handover), the deferred ideas and answered questions (§7, §8) and the prioritised next steps (§11). Read it before starting new work, and update it when a decision changes.
 
 ### Stack
 
@@ -28,8 +28,9 @@ Next.js 16 (App Router, `cacheComponents`, every page prerendered), React 19, Ty
 
 | Path | What it is |
 |---|---|
-| `src/content/` | **All site content**, typed: `profile.ts` (name, role, headline, intro, about, email, links), `projects.ts` (`draft: true` hides one), `experience.ts` (newest first), `skills.ts`, `types.ts`. Edit these, not the pages |
-| `src/app/page.tsx` | Home: hero, Ask, projects, experience, about, contact |
+| `src/content/` | **All site content**, typed: `profile.ts` (name, role, headline, intro, about, email, links, `cv`), `projects.ts` (`draft: true` hides one), `experience.ts` (newest first), `skills.ts`, `types.ts`. Edit these, not the pages |
+| `src/app/page.tsx` | Home: hero, Ask, projects, experience (grouped by company), skills, about, contact |
+| `next.config.ts` | Redirects: `/cv` to the CV Google Doc's PDF export, and `bilal-minhas.vercel.app` to www.bilalminhas.com |
 | `src/app/projects/[slug]/` | Case-study page per project |
 | `src/app/how-it-works/` | How Ask works, with the latest eval scores |
 | `src/app/gallery/` | The 3D gallery route |
@@ -46,7 +47,7 @@ Next.js 16 (App Router, `cacheComponents`, every page prerendered), React 19, Ty
 
 ### Ask (in-browser AI)
 
-Semantic search with no server. `npm run ask` embeds every content passage with a small open model, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build (`npm run build` runs `ask` first). The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`; currently about 85% right answer first and 94% in the top 3. When content changes, add or update eval questions, as passage ids come from the content. `/how-it-works` imports `public/ask/evals.json`, so run `npm run ask` before `npm run typecheck`.
+Semantic search with no server. `npm run ask` embeds every content passage with a small open model, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build (`npm run build` runs `ask` first). The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`; currently about 75% right answer first and 94% in the top 3 (`ASK_DEBUG=1 npm run ask` lists the questions whose first answer is wrong). When content changes, add or update eval questions, as passage ids come from the content. `/how-it-works` imports `public/ask/evals.json`, so run `npm run ask` before `npm run typecheck`.
 
 ### Gallery (3D)
 

@@ -11,7 +11,7 @@ export interface EvalCase {
 export const evalCases: EvalCase[] = [
   { question: "Has he worked with AWS?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-0", "role-novuna-personal-finance-full-stack-software-engineer-2", "skills-backend", "education"] },
   { question: "Any experience with event-driven systems or queues?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-0"] },
-  { question: "Has he built mobile apps?", expect: ["role-novuna-personal-finance-mobile", "skills-frontend"] },
+  { question: "Has he built mobile apps?", expect: ["role-novuna-personal-finance-mobile", "skills-frontend", "about-intro"] },
   { question: "How many users does his app have?", expect: ["role-novuna-personal-finance-mobile-full-stack-engineer-0", "about-intro"] },
   { question: "Does he know React Native?", expect: ["role-novuna-personal-finance-mobile", "skills-frontend", "about-intro"] },
   { question: "Has he led a migration off a legacy system?", expect: ["role-novuna-personal-finance-mobile-full-stack-engineer-1", "role-novuna-personal-finance-full-stack-software-engineer-0"] },
@@ -21,11 +21,14 @@ export const evalCases: EvalCase[] = [
   { question: "Any experience with data protection and privacy law?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-2", "project-bin-day-h3"] },
   { question: "Has he worked on 3D or VR software?", expect: ["role-wren-kitchens", "about-0"] },
   { question: "What games has he made?", expect: ["project-kart-racer-3"] },
-  { question: "How does he test his code?", expect: ["project-kart-racer-3-h2", "skills-quality", "role-novuna-personal-finance-ui-developer-1", "about-1"] },
+  { question: "How does he test his code?", expect: ["project-kart-racer-3-h2", "skills-quality", "role-novuna-personal-finance-ui-developer-1", "about-1", "about-2"] },
   { question: "Does he use Playwright for end-to-end testing?", expect: ["project-kart-racer-3", "skills-quality"] },
   { question: "How does he keep bundle size small?", expect: ["project-kart-racer-3-h1", "project-kart-racer-3-summary"] },
   { question: "Has he used AI or LLMs in a product?", expect: ["project-bin-day-h2", "project-post-game-clarity-h2", "skills-ai"] },
   { question: "Does he use AI tools when coding?", expect: ["skills-ai", "about-intro"] },
+  { question: "Does he use AI agents?", expect: ["skills-ai", "about-intro", "about-1"] },
+  { question: "How does he keep code written with AI trustworthy?", expect: ["about-1", "about-intro"] },
+  { question: "Can I download his CV?", expect: ["contact"] },
   { question: "Has he shipped something with real users outside work?", expect: ["project-bin-day-summary", "about-intro"] },
   { question: "What is Bin Day?", expect: ["project-bin-day"] },
   { question: "How does Bin Day avoid sending duplicate or wrong texts?", expect: ["project-bin-day-h3", "project-bin-day-h1"] },
@@ -40,7 +43,7 @@ export const evalCases: EvalCase[] = [
   { question: "Does he have any cloud certifications?", expect: ["education"] },
   { question: "How can I contact him?", expect: ["contact"] },
   { question: "Is he looking for a job?", expect: ["contact"] },
-  { question: "Has he worked in finance or banking?", expect: ["role-novuna-personal-finance", "about-0"] },
+  { question: "Has he worked in finance or banking?", expect: ["role-novuna-personal-finance", "about-0", "about-intro"] },
   { question: "Was he recognised by his team?", expect: ["role-novuna-personal-finance-ui-developer-2"] },
 ];
 

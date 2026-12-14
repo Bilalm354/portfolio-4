@@ -85,6 +85,7 @@ async function main() {
     keywordsOnly: { hitAt1: keywords.hitAt1, hitAt3: keywords.hitAt3 },
     declining: { offTopicQuestions: offTopicQuestions.length, offTopicDeclined, answerableDeclined },
     misses: hybrid.rows.filter((r) => !r.hitAt3).map(({ question, top }) => ({ question, top })),
+    first: hybrid.rows.filter((r) => !r.hitAt1).map(({ question, top }) => ({ question, top })),
   };
   await writeFile(path.join(publicDir, "ask", "evals.json"), JSON.stringify(evals, null, 2));
 
@@ -105,6 +106,7 @@ async function main() {
   console.log(`  hybrid        hit@1 ${evals.hybrid.hitAt1}  hit@3 ${evals.hybrid.hitAt3}`);
   console.log(`  keywords only hit@1 ${evals.keywordsOnly.hitAt1}  hit@3 ${evals.keywordsOnly.hitAt3}`);
   console.log(`  declined: ${offTopicDeclined} of off-topic, ${answerableDeclined} of answerable`);
+  if (process.env.ASK_DEBUG) for (const m of evals.first) console.log(`  not first: "${m.question}" -> ${m.top[0]}`);
   for (const miss of evals.misses) console.log(`  miss: "${miss.question}" -> ${miss.top.join(", ")}`);
 
   if (evals.hybrid.hitAt1 < EVAL_THRESHOLDS.hitAt1 || evals.hybrid.hitAt3 < EVAL_THRESHOLDS.hitAt3) {
