@@ -14,6 +14,7 @@ import {
   wallSlot,
   yearsOf,
 } from "@/lib/gallery/exhibits";
+import { dragLook, isAway, lookTarget, MAX_PITCH, stepCloser } from "@/lib/gallery/look";
 import { assessSupport } from "@/lib/gallery/support";
 
 const { rooms, exhibits } = buildGallery();
@@ -120,5 +121,37 @@ describe("gallery support", () => {
 
   it("opens straight away on a capable device", () => {
     expect(assessSupport({ webgl: true, reducedMotion: false, deviceMemory: 8, cores: 8 }).level).toBe("ok");
+  });
+});
+
+describe("looking around", () => {
+  it("faces the target with no offset", () => {
+    const [x, y, z] = lookTarget([0, 1.6, 0], [0, 1.6, -5], { yaw: 0, pitch: 0 });
+    expect([x, y, z].map((v) => Number(v.toFixed(6)))).toEqual([0, 1.6, -5]);
+  });
+
+  it("turns left when dragged right, and tilts up when dragged down", () => {
+    const turned = dragLook({ yaw: 0, pitch: 0 }, 100, 100, 50, 800);
+    expect(turned.yaw).toBeGreaterThan(0);
+    expect(turned.pitch).toBeGreaterThan(0);
+    // Facing -z, a positive yaw turns towards -x (the left).
+    expect(lookTarget([0, 1.6, 0], [0, 1.6, -5], { yaw: 0.5, pitch: 0 })[0]).toBeLessThan(0);
+  });
+
+  it("never looks straight up or down, and never winds up more than half a turn", () => {
+    const far = dragLook({ yaw: 0, pitch: 0 }, 100_000, 100_000, 50, 800);
+    expect(Math.abs(far.pitch)).toBeLessThanOrEqual(MAX_PITCH);
+    expect(Math.abs(far.yaw)).toBeLessThanOrEqual(Math.PI);
+    expect(isAway({ yaw: 0.05, pitch: 0 })).toBe(false);
+  });
+
+  it("steps closer to an exhibit, staying in its room", () => {
+    for (const exhibit of exhibits.filter((e) => e.kind === "project" || e.kind === "work")) {
+      const near = stepCloser(exhibit.camera.position, exhibit.camera.target);
+      const before = Math.hypot(...exhibit.camera.position.map((v, i) => v - exhibit.camera.target[i]));
+      const after = Math.hypot(...near.map((v, i) => v - exhibit.camera.target[i]));
+      expect(after).toBeLessThan(before);
+      expect(inside(roomOf(exhibit.room), near)).toBe(true);
+    }
   });
 });

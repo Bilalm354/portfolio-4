@@ -2,7 +2,7 @@
 
 import { ContactShadows, RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { type ReactNode, Suspense, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type Group,
   type Mesh,
@@ -15,9 +15,11 @@ import {
   DOOR,
   type Exhibit,
   type Room,
+  type RoomId,
   type Vec3,
   WALL_HEIGHT,
 } from "@/lib/gallery/exhibits";
+import { dragLook, isAway, type LookOffset, lookTarget, stepCloser } from "@/lib/gallery/look";
 import { COLORS, floorTexture, numberWallTexture, signTexture, textTexture } from "./textures";
 
 interface SceneProps {
@@ -28,6 +30,16 @@ interface SceneProps {
   reducedMotion: boolean;
   /** Jump straight to the stop (the screen is faded out while it happens). */
   instant: boolean;
+  /** Stand closer to the current exhibit. */
+  closer: boolean;
+  /** Counts clicks on an exhibit you are at; each one makes its object put on a little show. */
+  poke: { index: number; n: number };
+  /** Changes when the visitor asks to face the exhibit again. */
+  recentre: number;
+  /** A doorway was clicked. */
+  onRoom: (room: RoomId) => void;
+  /** Whether the visitor has looked away from the exhibit. */
+  onLookAway: (away: boolean) => void;
 }
 
 /** The width of each kind of exhibit that must fit on screen, in metres. */
@@ -41,7 +53,19 @@ function cardInset(width: number, height: number) {
 
 type Select = (event: ThreeEvent<MouseEvent>) => void;
 
-export default function Scene({ rooms, exhibits, index, onSelect, reducedMotion, instant }: SceneProps) {
+export default function Scene({
+  rooms,
+  exhibits,
+  index,
+  onSelect,
+  reducedMotion,
+  instant,
+  closer,
+  poke,
+  recentre,
+  onRoom,
+  onLookAway,
+}: SceneProps) {
   const lobby = rooms.find((r) => r.id === "lobby")!;
   return (
     <Canvas
@@ -73,7 +97,15 @@ export default function Scene({ rooms, exhibits, index, onSelect, reducedMotion,
             case "project":
               return <ProjectFrame key={exhibit.id} exhibit={exhibit} onClick={select} />;
             case "work":
-              return <WorkExhibit key={exhibit.id} exhibit={exhibit} animate={animate} onClick={select} />;
+              return (
+                <WorkExhibit
+                  key={exhibit.id}
+                  exhibit={exhibit}
+                  animate={animate}
+                  poke={poke.index === i && !reducedMotion ? poke.n : 0}
+                  onClick={select}
+                />
+              );
             case "ai":
               return <Kiosk key={exhibit.id} exhibit={exhibit} onClick={select} />;
             default:
@@ -94,20 +126,68 @@ export default function Scene({ rooms, exhibits, index, onSelect, reducedMotion,
           />
         ))}
       </Suspense>
-      <CameraRig rooms={rooms} stop={exhibits[index]} reducedMotion={reducedMotion} instant={instant} />
+      <Doorways rooms={rooms} onRoom={onRoom} />
+      <CameraRig
+        rooms={rooms}
+        stop={exhibits[index]}
+        reducedMotion={reducedMotion}
+        instant={instant}
+        closer={closer}
+        recentre={recentre}
+        onLookAway={onLookAway}
+      />
     </Canvas>
   );
 }
 
-const pointer = {
-  onPointerOver: (event: ThreeEvent<PointerEvent>) => {
-    event.stopPropagation();
-    document.body.style.cursor = "pointer";
-  },
-  onPointerOut: () => {
-    document.body.style.cursor = "";
-  },
+const setCursor = (event: ThreeEvent<PointerEvent>, cursor: string) => {
+  if (event.nativeEvent.target instanceof HTMLElement) event.nativeEvent.target.style.cursor = cursor;
 };
+
+/** A pointer cursor over something clickable, and whether it is hovered (to light it up). */
+function useHover() {
+  const [hovered, setHovered] = useState(false);
+  const handlers = {
+    onPointerOver: (event: ThreeEvent<PointerEvent>) => {
+      event.stopPropagation();
+      setHovered(true);
+      setCursor(event, "pointer");
+    },
+    onPointerOut: (event: ThreeEvent<PointerEvent>) => {
+      setHovered(false);
+      setCursor(event, "");
+    },
+  };
+  return [hovered, handlers] as const;
+}
+
+/** A hovered frame or base turns a lighter navy. */
+const HOVER_ACCENT = "#34539a";
+
+/** Click a doorway to go into that room, or back to the lobby from inside it. */
+function Doorways({ rooms, onRoom }: { rooms: Room[]; onRoom: (room: RoomId) => void }) {
+  const [, hover] = useHover();
+  return (
+    <group>
+      {rooms
+        .filter((room) => room.doorX !== undefined)
+        .map((room) => (
+          <mesh
+            key={room.id}
+            position={[room.doorX!, DOOR.height / 2, 0]}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (event.delta <= 8) onRoom(room.id);
+            }}
+            {...hover}
+          >
+            <planeGeometry args={[DOOR.width, DOOR.height]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} side={2} />
+          </mesh>
+        ))}
+    </group>
+  );
+}
 
 interface Segment {
   from: number;
@@ -301,11 +381,12 @@ function ProjectFrame({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select 
     texture.anisotropy = 8;
   });
   const plaque = usePlaque(exhibit, 1024, 360);
+  const [hovered, hover] = useHover();
   return (
-    <group position={exhibit.position} rotation-y={exhibit.rotationY} onClick={onClick} {...pointer}>
+    <group position={exhibit.position} rotation-y={exhibit.rotationY} onClick={onClick} {...hover}>
       <mesh position={[0, 2.05, 0.04]}>
         <boxGeometry args={[3.36, 2.16, 0.08]} />
-        <meshStandardMaterial color={COLORS.accent} roughness={0.6} />
+        <meshStandardMaterial color={hovered ? HOVER_ACCENT : COLORS.accent} roughness={0.6} />
       </mesh>
       <mesh position={[0, 2.05, 0.085]}>
         <planeGeometry args={[3.2, 2.0]} />
@@ -319,28 +400,51 @@ function ProjectFrame({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select 
   );
 }
 
-/** Keeps rendering while an object moves; with frameloop="demand" nothing draws otherwise. */
-function useMotion(animate: boolean, step: (time: number) => void) {
+/** Gentle at both ends, with no sudden pull. */
+const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+
+const POKE_SECONDS = 1.6;
+
+/**
+ * Keeps rendering while an object moves; with frameloop="demand" nothing draws otherwise.
+ * `step` gets the time and how far through a click's little show it is (0 to 1, eased; 0 when none).
+ */
+function useMotion(animate: boolean, poke: number, step: (time: number, burst: number) => void) {
   const invalidate = useThree((state) => state.invalidate);
+  const started = useRef<number | null>(null);
   useEffect(() => {
-    if (!animate) step(0);
+    if (!animate) step(0, 0);
     invalidate();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `step` is recreated every render.
   }, [animate, invalidate]);
-  useFrame((state) => {
-    if (!animate) return;
-    step(state.clock.elapsedTime);
+  useEffect(() => {
+    if (poke > 0) started.current = performance.now();
     invalidate();
+  }, [poke, invalidate]);
+  useFrame((state) => {
+    let burst: number | null = null;
+    if (started.current !== null) {
+      burst = Math.min(1, (performance.now() - started.current) / 1000 / POKE_SECONDS);
+      if (burst >= 1) started.current = null;
+    }
+    if (!animate && burst === null) return;
+    step(animate ? state.clock.elapsedTime : 0, burst === null ? 0 : easeInOutSine(burst));
+    if (animate || started.current !== null) invalidate();
   });
 }
 
+const TURN = Math.PI * 2;
+
 /** A blank phone with a softly glowing screen. Nothing from the real app. */
-function Phone({ animate }: { animate: boolean }) {
+function Phone({ animate, poke }: SymbolProps) {
   const group = useRef<Group>(null);
   const screen = useRef<MeshStandardMaterial>(null);
-  useMotion(animate, (t) => {
-    if (group.current) group.current.rotation.y = -0.35 + Math.sin(t * 0.6) * 0.25;
-    if (screen.current) screen.current.emissiveIntensity = 0.35 + (Math.sin(t * 1.6) + 1) * 0.25;
+  // Clicked: it turns once, and the screen lights up.
+  useMotion(animate, poke, (t, burst) => {
+    if (group.current) group.current.rotation.y = -0.35 + Math.sin(t * 0.6) * 0.25 + burst * TURN;
+    if (screen.current) {
+      screen.current.emissiveIntensity = 0.35 + (Math.sin(t * 1.6) + 1) * 0.25 + Math.sin(burst * Math.PI) * 0.9;
+    }
   });
   return (
     <group ref={group} position={[0, 0.5, 0]} rotation-y={-0.35}>
@@ -356,12 +460,13 @@ function Phone({ animate }: { animate: boolean }) {
 }
 
 /** Messages flow from one service, along a queue, into another: none pile up or get lost. */
-function Queue({ animate }: { animate: boolean }) {
+function Queue({ animate, poke }: SymbolProps) {
   const dots = useRef<(Mesh | null)[]>([]);
   const count = 7;
-  useMotion(animate, (t) => {
+  // Clicked: a rush of messages, every one still delivered.
+  useMotion(animate, poke, (t, burst) => {
     dots.current.forEach((dot, i) => {
-      if (dot) dot.position.x = -0.38 + (((t * 0.22 + i / count) % 1) + 1) % 1 * 0.76;
+      if (dot) dot.position.x = -0.38 + ((((t * 0.22 + i / count + burst * 2) % 1) + 1) % 1) * 0.76;
     });
   });
   return (
@@ -386,10 +491,11 @@ function Queue({ animate }: { animate: boolean }) {
 }
 
 /** A low-poly L-shaped run of kitchen units with a wooden worktop, turning slowly. */
-function Kitchen({ animate }: { animate: boolean }) {
+function Kitchen({ animate, poke }: SymbolProps) {
   const group = useRef<Group>(null);
-  useMotion(animate, (t) => {
-    if (group.current) group.current.rotation.y = -0.5 + Math.sin(t * 0.4) * 0.35;
+  // Clicked: it turns round once, to show every side.
+  useMotion(animate, poke, (t, burst) => {
+    if (group.current) group.current.rotation.y = -0.5 + Math.sin(t * 0.4) * 0.35 + burst * TURN;
   });
   const box = (key: string, position: Vec3, size: Vec3, color: string): ReactNode => (
     <mesh key={key} position={position}>
@@ -423,12 +529,18 @@ function Kitchen({ animate }: { animate: boolean }) {
   );
 }
 
-function WorkExhibit({ exhibit, animate, onClick }: { exhibit: Exhibit; animate: boolean; onClick: Select }) {
+function WorkExhibit({
+  exhibit,
+  animate,
+  poke,
+  onClick,
+}: { exhibit: Exhibit; animate: boolean; poke: number; onClick: Select }) {
   const plaque = usePlaque(exhibit, 1024, 520);
   const wall = useMemo(() => numberWallTexture(exhibit.figures ?? [], exhibit.tags), [exhibit]);
   const Symbol = { phone: Phone, queue: Queue, kitchen: Kitchen }[exhibit.symbol ?? "queue"];
+  const [hovered, hover] = useHover();
   return (
-    <group position={exhibit.position} rotation-y={exhibit.rotationY} onClick={onClick} {...pointer}>
+    <group position={exhibit.position} rotation-y={exhibit.rotationY} onClick={onClick} {...hover}>
       {/* The number wall, painted on the wall behind the plinth. */}
       <mesh position={[0, 2.55, -1.9 + 0.02]}>
         <planeGeometry args={[3.4, 1.7]} />
@@ -436,20 +548,26 @@ function WorkExhibit({ exhibit, animate, onClick }: { exhibit: Exhibit; animate:
       </mesh>
       <mesh position={[0, 0.5, 0]}>
         <boxGeometry args={[1.1, 1.0, 1.1]} />
-        <meshStandardMaterial color={COLORS.plinth} roughness={0.9} />
+        <meshStandardMaterial color={COLORS.plinth} roughness={0.9} emissive={COLORS.accent} emissiveIntensity={hovered ? 0.08 : 0} />
       </mesh>
       <mesh position={[0, 0.52, 0.552]}>
         <planeGeometry args={[0.98, 0.5]} />
         <meshBasicMaterial map={plaque} toneMapped={false} />
       </mesh>
       <group position={[0, 1.0, 0]}>
-        <Symbol animate={animate} />
+        <Symbol animate={animate} poke={poke} />
       </group>
     </group>
   );
 }
 
+interface SymbolProps {
+  animate: boolean;
+  poke: number;
+}
+
 function Kiosk({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select }) {
+  const [hovered, hover] = useHover();
   const screen = useMemo(
     () =>
       textTexture(
@@ -464,7 +582,7 @@ function Kiosk({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select }) {
     [exhibit],
   );
   return (
-    <group position={exhibit.position} onClick={onClick} {...pointer}>
+    <group position={exhibit.position} onClick={onClick} {...hover}>
       <mesh position={[0, 1.05, -0.1]}>
         <boxGeometry args={[2.0, 2.1, 0.2]} />
         <meshStandardMaterial color={COLORS.plinth} roughness={0.9} />
@@ -475,14 +593,11 @@ function Kiosk({ exhibit, onClick }: { exhibit: Exhibit; onClick: Select }) {
       </mesh>
       <mesh position={[0, 0.03, 0.3]}>
         <boxGeometry args={[2.4, 0.06, 1.0]} />
-        <meshStandardMaterial color={COLORS.accent} />
+        <meshStandardMaterial color={hovered ? HOVER_ACCENT : COLORS.accent} />
       </mesh>
     </group>
   );
 }
-
-/** Gentle at both ends, with no sudden pull. */
-const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 
 interface Glide {
   from: Vector3;
@@ -491,28 +606,71 @@ interface Glide {
   duration: number;
 }
 
+/** Turning back to face the exhibit, eased over `duration` seconds. */
+interface Settle {
+  from: LookOffset;
+  t: number;
+  duration: number;
+}
+
 /**
  * Moves the camera to the current stop: a short, straight glide along a wall, or an instant
  * jump while the gallery is faded out. Pulls back on narrow screens so the exhibit fits.
+ * Dragging turns the view from where the camera stands, to look around the room; moving to
+ * another stop turns it back to face the exhibit.
  */
 function CameraRig({
   rooms,
   stop,
   reducedMotion,
   instant,
+  closer,
+  recentre,
+  onLookAway,
 }: {
   rooms: Room[];
   stop: Exhibit;
   reducedMotion: boolean;
   instant: boolean;
+  closer: boolean;
+  recentre: number;
+  onLookAway: (away: boolean) => void;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
+  const gl = useThree((state) => state.gl);
   const { width, height } = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const look = useRef<Vector3 | null>(null);
   const glide = useRef<Glide | null>(null);
+  const offset = useRef<LookOffset>({ yaw: 0, pitch: 0 });
+  const settle = useRef<Settle | null>(null);
+  const away = useRef(false);
   const inset = cardInset(width, height);
   const aspect = (width - inset.x) / height;
+
+  /** Points the camera at the exhibit, turned by however far the visitor has looked round. */
+  const aim = useCallback(() => {
+    if (!look.current) return;
+    const from = camera.position.toArray() as Vec3;
+    camera.lookAt(...lookTarget(from, look.current.toArray() as Vec3, offset.current));
+    const now = isAway(offset.current);
+    if (now !== away.current) {
+      away.current = now;
+      onLookAway(now);
+    }
+  }, [camera, onLookAway]);
+
+  const faceExhibit = useCallback(
+    (duration: number) => {
+      if (duration <= 0) {
+        settle.current = null;
+        offset.current = { yaw: 0, pitch: 0 };
+      } else {
+        settle.current = { from: { ...offset.current }, t: 0, duration };
+      }
+    },
+    [],
+  );
 
   // Centre the picture in the space beside (or above) the info card.
   useEffect(() => {
@@ -525,19 +683,21 @@ function CameraRig({
     const target = new Vector3(...stop.camera.target);
     const position = new Vector3(...stop.camera.position);
     const needed = VIEW_WIDTH[stop.kind] / 2 / (Math.tan((camera.fov * Math.PI) / 360) * aspect);
-    const offset = position.clone().sub(target);
-    if (needed > offset.length()) position.copy(target).add(offset.setLength(needed));
+    const offsetFromTarget = position.clone().sub(target);
+    if (needed > offsetFromTarget.length()) position.copy(target).add(offsetFromTarget.setLength(needed));
+    if (closer) position.set(...stepCloser(position.toArray() as Vec3, stop.camera.target));
     const room = rooms.find((r) => r.id === stop.room)!;
     position.set(...clampToRoom(room, position.toArray() as Vec3));
     return { position, target };
-  }, [stop, aspect, camera.fov, rooms]);
+  }, [stop, aspect, camera.fov, rooms, closer]);
 
   useEffect(() => {
     if (!look.current || reducedMotion || instant) {
       camera.position.copy(goal.position);
       look.current = goal.target.clone();
-      camera.lookAt(look.current);
       glide.current = null;
+      faceExhibit(0);
+      aim();
       invalidate();
       return;
     }
@@ -548,19 +708,78 @@ function CameraRig({
       t: 0,
       duration: Math.min(1.2, Math.max(0.6, 0.5 + distance * 0.09)),
     };
+    faceExhibit(glide.current.duration);
     invalidate();
-  }, [goal, reducedMotion, instant, camera, invalidate]);
+  }, [goal, reducedMotion, instant, camera, invalidate, aim, faceExhibit]);
+
+  // "Face the exhibit" from the overlay.
+  const lastRecentre = useRef(recentre);
+  useEffect(() => {
+    if (recentre === lastRecentre.current) return;
+    lastRecentre.current = recentre;
+    faceExhibit(reducedMotion ? 0 : 0.6);
+    aim();
+    invalidate();
+  }, [recentre, reducedMotion, faceExhibit, aim, invalidate]);
+
+  // Drag to look around. A short drag still counts as a click on an exhibit (see `select`).
+  useEffect(() => {
+    const element = gl.domElement;
+    let drag: { id: number; x: number; y: number } | null = null;
+    const down = (event: PointerEvent) => {
+      if (drag || (event.pointerType === "mouse" && event.button !== 0)) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    };
+    const move = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!dx && !dy) return;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      settle.current = null;
+      offset.current = dragLook(offset.current, dx, dy, camera.fov, element.clientHeight);
+      element.style.cursor = "grabbing";
+      aim();
+      invalidate();
+    };
+    const up = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      drag = null;
+      element.style.cursor = "";
+    };
+    element.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      element.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [gl, camera, aim, invalidate]);
 
   useFrame((_, delta) => {
+    const step = Math.min(delta, 0.05);
     const current = glide.current;
-    if (!current || !look.current) return;
-    current.t = Math.min(1, current.t + Math.min(delta, 0.05) / current.duration);
-    const e = easeInOutSine(current.t);
-    camera.position.lerpVectors(current.from, goal.position, e);
-    look.current.lerpVectors(current.fromLook, goal.target, e);
-    camera.lookAt(look.current);
-    if (current.t < 1) invalidate();
-    else glide.current = null;
+    const turning = settle.current;
+    if ((!current && !turning) || !look.current) return;
+    if (current) {
+      current.t = Math.min(1, current.t + step / current.duration);
+      const e = easeInOutSine(current.t);
+      camera.position.lerpVectors(current.from, goal.position, e);
+      look.current.lerpVectors(current.fromLook, goal.target, e);
+      if (current.t >= 1) glide.current = null;
+    }
+    if (turning) {
+      turning.t = Math.min(1, turning.t + step / turning.duration);
+      const k = 1 - easeInOutSine(turning.t);
+      offset.current = { yaw: turning.from.yaw * k, pitch: turning.from.pitch * k };
+      if (turning.t >= 1) settle.current = null;
+    }
+    aim();
+    if (glide.current || settle.current) invalidate();
   });
 
   return null;

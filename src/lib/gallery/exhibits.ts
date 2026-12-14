@@ -88,7 +88,7 @@ function introExhibit(): Exhibit {
     eyebrow: "Gallery",
     title: profile.name,
     subtitle: profile.role,
-    body: [profile.headline, "Walk through with the arrows or a swipe, or go straight to Projects or Work."],
+    body: [profile.headline, "Drag to look around, click anything to go to it, or walk through with the arrows. Go straight to Projects or Work below."],
     tags: [],
     links: [],
     position: [0, 0, LOBBY_DEPTH - 1],

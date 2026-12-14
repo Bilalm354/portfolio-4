@@ -77,18 +77,41 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
   // What the camera shows. It trails `index` while the screen fades out for a jump.
   const [view, setView] = useState({ index: 0, instant: true });
   const [veiled, setVeiled] = useState(false);
+  // Interacting with the exhibit you are at: stepping closer, and its object's little show.
+  const [closerAt, setCloserAt] = useState<number | null>(null);
+  const [poke, setPoke] = useState({ index: -1, n: 0 });
+  const [lookAway, setLookAway] = useState(false);
+  const [recentre, setRecentre] = useState(0);
   const exhibit = exhibits[index];
   const last = exhibits.length - 1;
 
-  const go = useCallback((next: number) => setIndex(Math.max(0, Math.min(last, next))), [last]);
+  const go = useCallback(
+    (next: number) => {
+      setIndex(Math.max(0, Math.min(last, next)));
+      setCloserAt(null);
+    },
+    [last],
+  );
 
   const select = useCallback(
     (i: number) => {
-      // Clicking the kiosk once you are standing at it opens Ask.
-      if (i === index && exhibits[i].kind === "ai") setAskOpen(true);
-      setIndex(i);
+      if (i !== index) return go(i);
+      // Clicking the exhibit you are at interacts with it.
+      const { kind } = exhibits[i];
+      if (kind === "ai") setAskOpen(true);
+      if (kind === "project" || kind === "work") setCloserAt((at) => (at === i ? null : i));
+      if (kind === "work") setPoke((p) => ({ index: i, n: p.n + 1 }));
     },
-    [index],
+    [index, go],
+  );
+
+  // A doorway leads into its room, or back to the lobby from inside it.
+  const enterRoom = useCallback(
+    (room: Exhibit["room"]) => {
+      if (exhibit.room === room) go(0);
+      else go((room === "projects" ? projectStops : workStops)[0].index);
+    },
+    [exhibit.room, go],
   );
 
   const jump = useCallback(
@@ -144,23 +167,11 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [go, index]);
 
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const closer = closerAt === view.index;
 
   return (
     <div className={styles.gallery}>
-      <div
-        className={styles.stage}
-        onPointerDown={(event) => {
-          if (event.pointerType !== "mouse") swipeStart.current = { x: event.clientX, y: event.clientY };
-        }}
-        onPointerUp={(event) => {
-          const start = swipeStart.current;
-          swipeStart.current = null;
-          if (!start) return;
-          const dx = event.clientX - start.x;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y)) go(index + (dx < 0 ? 1 : -1));
-        }}
-      >
+      <div className={styles.stage}>
         <Scene
           rooms={rooms}
           exhibits={exhibits}
@@ -168,6 +179,11 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
           onSelect={select}
           reducedMotion={reducedMotion}
           instant={view.instant}
+          closer={closer}
+          poke={poke}
+          recentre={recentre}
+          onRoom={enterRoom}
+          onLookAway={setLookAway}
         />
       </div>
       <div className={styles.veil} data-on={veiled || undefined} aria-hidden />
@@ -230,7 +246,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
                   type="button"
                   className={styles.showMe}
                   onClick={() => {
-                    setIndex(target);
+                    go(target);
                     setAskOpen(false);
                   }}
                 >
@@ -259,6 +275,15 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
               <li key={tag}>{tag}</li>
             ))}
           </ul>
+        )}
+        {(exhibit.kind === "project" || exhibit.kind === "work") && (
+          <p className={styles.hint}>
+            {closerAt === index
+              ? "Click it again to step back."
+              : exhibit.kind === "work"
+                ? "Click it to step closer and set it moving. Drag to look around."
+                : "Click it to step closer. Drag to look around."}
+          </p>
         )}
         <div className={styles.cardActions}>
           {exhibit.kind === "intro" && (
@@ -289,6 +314,12 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
           )}
         </div>
       </section>
+
+      {lookAway && (
+        <button type="button" className={`button ${styles.recentre}`} onClick={() => setRecentre((n) => n + 1)}>
+          Face the exhibit
+        </button>
+      )}
 
       <nav className={styles.controls} aria-label="Exhibits">
         <button type="button" className="button" onClick={() => go(index - 1)} disabled={index === 0}>
