@@ -75,14 +75,10 @@ export default function Gallery() {
   return <Tour reducedMotion={device.reducedMotion} />;
 }
 
-/** How long the guided tour rests at each stop, in ms, before moving on. */
-const DWELL_MS = 7000;
-
 function Tour({ reducedMotion }: { reducedMotion: boolean }) {
   const [index, setIndex] = useState(0);
   const [askOpen, setAskOpen] = useState(false);
   const [more, setMore] = useState(false);
-  const [touring, setTouring] = useState(false);
   const [hoverLabel, setHoverLabel] = useState<string | null>(null);
   // What the camera shows. It trails `index` while the screen fades out for a jump.
   const [view, setView] = useState({ index: 0, instant: true });
@@ -103,26 +99,16 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
     [last],
   );
 
-  /** Anything the visitor does themselves ends the guided tour. */
-  const visit = useCallback(
-    (next: number) => {
-      setTouring(false);
-      go(next);
+  const openTab = useCallback(
+    (tab: Tab) => {
+      go(stopsIn(exhibits, tab)[0]);
+      setAskOpen(tab === "ask");
     },
     [go],
   );
 
-  const openTab = useCallback(
-    (tab: Tab) => {
-      visit(stopsIn(exhibits, tab)[0]);
-      setAskOpen(tab === "ask");
-    },
-    [visit],
-  );
-
   const select = useCallback(
     (i: number) => {
-      setTouring(false);
       if (i !== index) return go(i);
       // Clicking the exhibit you are at interacts with it.
       const { kind } = exhibits[i];
@@ -138,16 +124,6 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
     (room: Exhibit["room"]) => openTab(exhibit.room === room ? "lobby" : room),
     [exhibit.room, openTab],
   );
-
-  // The guided tour: rest at each stop, then move on, and stop at the end.
-  useEffect(() => {
-    if (!touring) return;
-    const timer = window.setTimeout(() => {
-      if (index < last) go(index + 1);
-      else setTouring(false);
-    }, DWELL_MS);
-    return () => window.clearTimeout(timer);
-  }, [touring, index, last, go]);
 
   // Slide to stops in the same room, so you see where you have moved; fade-cut to another room.
   const fadeStart = useRef<number | null>(null);
@@ -184,17 +160,15 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-      if (event.key === "ArrowRight" || event.key === "ArrowDown") visit(index + 1);
-      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") visit(index - 1);
-      else if (event.key === "Escape") {
-        setAskOpen(false);
-        setTouring(false);
-      } else return;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") go(index + 1);
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") go(index - 1);
+      else if (event.key === "Escape") setAskOpen(false);
+      else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visit, index]);
+  }, [go, index]);
 
   // Frame exhibits in the space the tabs and caption leave free.
   const top = useRef<HTMLElement>(null);
@@ -251,7 +225,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
           swipeStart.current = null;
           if (!start) return;
           const dx = event.clientX - start.x;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y)) visit(index + (dx < 0 ? 1 : -1));
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y)) go(index + (dx < 0 ? 1 : -1));
         }}
       >
         <Scene
@@ -290,19 +264,6 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
             </button>
           ))}
         </nav>
-        <button
-          type="button"
-          className={`button ${touring ? "" : "primary"} ${styles.tourButton}`}
-          aria-pressed={touring}
-          onClick={() => {
-            if (touring) return setTouring(false);
-            setAskOpen(false);
-            if (index === last) go(0);
-            setTouring(true);
-          }}
-        >
-          {touring ? "Stop tour" : "Take the tour"}
-        </button>
       </header>
 
       {askOpen && (
@@ -319,7 +280,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
                   type="button"
                   className={styles.showMe}
                   onClick={() => {
-                    visit(target);
+                    go(target);
                     setAskOpen(false);
                   }}
                 >
@@ -357,10 +318,15 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
         </div>
         <div className={styles.captionFoot}>
           <div className={styles.actions}>
-            {exhibit.kind === "intro" && !touring && (
-              <button type="button" className="button primary" onClick={() => setTouring(true)}>
-                Take the tour
-              </button>
+            {exhibit.kind === "intro" && (
+              <>
+                <button type="button" className="button primary" onClick={() => openTab("work")}>
+                  Work
+                </button>
+                <button type="button" className="button" onClick={() => openTab("projects")}>
+                  Projects
+                </button>
+              </>
             )}
             {exhibit.kind === "ai" && (
               <button type="button" className="button primary" onClick={() => setAskOpen(true)}>
@@ -392,7 +358,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
             <button
               type="button"
               className={styles.step}
-              onClick={() => visit(index - 1)}
+              onClick={() => go(index - 1)}
               disabled={index === 0}
               aria-label={prevRoom ? `Previous: ${prevRoom}` : "Previous"}
             >
@@ -406,7 +372,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
             <button
               type="button"
               className={styles.step}
-              onClick={() => visit(index + 1)}
+              onClick={() => go(index + 1)}
               disabled={index === last}
               aria-label={nextRoom ? `Next: ${nextRoom}` : "Next"}
             >
@@ -414,7 +380,6 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
             </button>
           </nav>
         </div>
-        {touring && <div key={index} className={styles.tourProgress} style={{ animationDuration: `${DWELL_MS}ms` }} aria-hidden />}
       </section>
     </div>
   );
