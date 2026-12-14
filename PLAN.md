@@ -101,7 +101,7 @@ Decided with the owner (all four recommendations taken):
 | Objects | **Generic, built in code, with subtle motion** only while you stand at them (none with reduced motion): a blank phone with a glowing screen (MyNPF), messages flowing along a queue between two services (lending), a low-poly L-shaped kitchen run turning slowly (Wren). Nothing from the real products |
 | Tech marks | The tools named in each role's points, as navy chips on the number wall (`stack` in `experience.ts`, also tested against the points) |
 | Look | Soft **contact shadows** (one per room, rendered once). Still always light; no night hall |
-| Screenshots | Retaken at **2048 × 1280** (1280 × 800 layout at 1.6×) and checked by eye |
+| Screenshots | Retaken at **2048 × 1280** (1280 × 800 layout at 1.6×) and checked by eye; since 14 December 2026, **2560 × 1600** (2×) |
 | Links | Each project exhibit links to its case study and to the live site ("Play it", "Try it", "binday.org"), opening in a new tab |
 
 Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`, `symbol`); the floor plan and paths in `src/lib/gallery/exhibits.ts` (`buildGallery`, `roomAt`, `wallSlot`, `transitionBetween`, `clampToRoom`).
@@ -113,6 +113,20 @@ Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`
 - **Projects list on the left, Work list on the right** (matching the rooms) on screens at least 64rem wide and 38rem tall; a **"Go to"** menu with Lobby, Projects and Work on smaller ones. The lobby card has **Projects** and **Work** buttons.
 
 **Still to do:** try v2 on real phones (the Work room is 9 m wide, so number walls are only just fully visible at 360 px), then Lighthouse on `/gallery`.
+
+**Less clunky, easier to find your way (14 December 2026).** The owner found the gallery clunky and hard to navigate. Decided with the owner (recommendations taken, plus hover labels and a guided tour):
+
+| | Decision |
+|---|---|
+| Overlay | **One slim caption** at the bottom (eyebrow, title, one line, links, **More** for the full text and tags). The Projects/Work side lists and the "Go to" menu are gone, so the 3D view gets most of the screen |
+| Navigation | **Room tabs** at the top: Lobby · Projects · Work · Ask (Ask goes to the kiosk and opens Ask). The nine unlabelled dots are replaced by "1 of 4" in the caption; at the end of a room the arrow names the next room ("Work →"). Arrow keys and swipe still step through the whole tour |
+| Camera | **Quick and head-on.** Within a room, a 0.55–1.3 s slide that ends square-on, with the exhibit framed to fill the space between the tabs and the caption (`VIEW` in `Scene.tsx`, measured from the DOM). Changing room is a **fade-cut** of about 0.4 s; no more walks through doorways (`transitionBetween`) |
+| Exhibits | The tiny plaques that repeated the card text are gone. Project frames are bigger (4 × 2.5 m) and at eye level (`FRAME_Y`) |
+| Hover labels | With a mouse, a small label by the pointer says what a click does ("Bin Day", "Step closer", "Go into Work", "Back to the lobby") |
+| Guided tour | **Take the tour** (top right, and on the lobby caption) moves through every stop, resting 7 s at each with a thin progress bar. Anything the visitor does stops it |
+| Resolution | Canvas textures drawn at 2× (number walls 1.5×), anisotropy 16, DPR up to 2.5, smoother curved geometry, 1024 px contact shadows, screenshots retaken at **2560 × 1600** |
+
+*Open:* the owner tries it on a real phone. Ideas not taken this round: a mini-map, bigger number walls.
 
 ## 5. Content inventory (first drafts)
 

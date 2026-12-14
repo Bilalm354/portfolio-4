@@ -2,10 +2,20 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import Ask from "@/components/Ask";
-import { buildGallery, type Exhibit, exhibitIndexForDoc, transitionBetween } from "@/lib/gallery/exhibits";
+import {
+  buildGallery,
+  type Exhibit,
+  exhibitIndexForDoc,
+  placeIn,
+  stopsIn,
+  type Tab,
+  TABS,
+  tabOf,
+  transitionBetween,
+} from "@/lib/gallery/exhibits";
 import { assessSupport, readDevice } from "@/lib/gallery/support";
 import styles from "./Gallery.module.css";
 
@@ -16,13 +26,8 @@ const Scene = dynamic(() => import("./Scene"), {
 
 const { rooms, exhibits } = buildGallery();
 const TRY_ANYWAY = "gallery:try-anyway";
-/** When the camera jumps, in ms after the fade starts: just after the 220 ms CSS fade-out ends. */
-const FADE_MS = 250;
-
-const listed = (room: Exhibit["room"]) =>
-  exhibits.flatMap((exhibit, index) => (exhibit.room === room && exhibit.kind !== "intro" ? [{ exhibit, index }] : []));
-const projectStops = listed("projects");
-const workStops = listed("work");
+/** When the camera jumps, in ms after the fade starts: just after the 150 ms CSS fade-out ends. */
+const FADE_MS = 170;
 
 export default function Gallery() {
   use(browser("The gallery checks WebGL, motion settings and the device before it opens."));
@@ -70,10 +75,15 @@ export default function Gallery() {
   return <Tour reducedMotion={device.reducedMotion} />;
 }
 
+/** How long the guided tour rests at each stop, in ms, before moving on. */
+const DWELL_MS = 7000;
+
 function Tour({ reducedMotion }: { reducedMotion: boolean }) {
   const [index, setIndex] = useState(0);
   const [askOpen, setAskOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [more, setMore] = useState(false);
+  const [touring, setTouring] = useState(false);
+  const [hoverLabel, setHoverLabel] = useState<string | null>(null);
   // What the camera shows. It trails `index` while the screen fades out for a jump.
   const [view, setView] = useState({ index: 0, instant: true });
   const [veiled, setVeiled] = useState(false);
@@ -82,17 +92,37 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
   const [poke, setPoke] = useState({ index: -1, n: 0 });
   const exhibit = exhibits[index];
   const last = exhibits.length - 1;
+  const place = placeIn(exhibits, index);
 
   const go = useCallback(
     (next: number) => {
       setIndex(Math.max(0, Math.min(last, next)));
       setCloserAt(null);
+      setMore(false);
     },
     [last],
   );
 
+  /** Anything the visitor does themselves ends the guided tour. */
+  const visit = useCallback(
+    (next: number) => {
+      setTouring(false);
+      go(next);
+    },
+    [go],
+  );
+
+  const openTab = useCallback(
+    (tab: Tab) => {
+      visit(stopsIn(exhibits, tab)[0]);
+      setAskOpen(tab === "ask");
+    },
+    [visit],
+  );
+
   const select = useCallback(
     (i: number) => {
+      setTouring(false);
       if (i !== index) return go(i);
       // Clicking the exhibit you are at interacts with it.
       const { kind } = exhibits[i];
@@ -105,26 +135,25 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
 
   // A doorway leads into its room, or back to the lobby from inside it.
   const enterRoom = useCallback(
-    (room: Exhibit["room"]) => {
-      if (exhibit.room === room) go(0);
-      else go((room === "projects" ? projectStops : workStops)[0].index);
-    },
-    [exhibit.room, go],
+    (room: Exhibit["room"]) => openTab(exhibit.room === room ? "lobby" : room),
+    [exhibit.room, openTab],
   );
 
-  const jump = useCallback(
-    (i: number) => {
-      go(i);
-      setMenuOpen(false);
-    },
-    [go],
-  );
+  // The guided tour: rest at each stop, then move on, and stop at the end.
+  useEffect(() => {
+    if (!touring) return;
+    const timer = window.setTimeout(() => {
+      if (index < last) go(index + 1);
+      else setTouring(false);
+    }, DWELL_MS);
+    return () => window.clearTimeout(timer);
+  }, [touring, index, last, go]);
 
-  // Walk to the next stop, so you see where you have moved; fade out and jump only for very long trips.
+  // Slide to stops in the same room, so you see where you have moved; fade-cut to another room.
   const fadeStart = useRef<number | null>(null);
   useEffect(() => {
     if (index === view.index) return;
-    const walk = transitionBetween(rooms, exhibits[view.index], exhibits[index]) === "walk";
+    const walk = transitionBetween(exhibits[view.index], exhibits[index]) === "walk";
     if (!reducedMotion && fadeStart.current === null && walk) {
       setView({ index, instant: false });
       return;
@@ -142,7 +171,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
     const timer = window.setTimeout(() => {
       fadeStart.current = null;
       setVeiled(false);
-    }, 80);
+    }, 60);
     return () => window.clearTimeout(timer);
   }, [veiled, view.index, index]);
 
@@ -155,23 +184,65 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-      if (event.key === "ArrowRight" || event.key === "ArrowDown") go(index + 1);
-      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") go(index - 1);
-      else if (event.key === "Escape") setAskOpen(false);
-      else return;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") visit(index + 1);
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") visit(index - 1);
+      else if (event.key === "Escape") {
+        setAskOpen(false);
+        setTouring(false);
+      } else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index]);
+  }, [visit, index]);
+
+  // Frame exhibits in the space the tabs and caption leave free.
+  const top = useRef<HTMLElement>(null);
+  const caption = useRef<HTMLElement>(null);
+  const [inset, setInset] = useState({ top: 0, bottom: 0 });
+  useEffect(() => {
+    const measure = () => {
+      const t = top.current?.getBoundingClientRect();
+      const c = caption.current?.getBoundingClientRect();
+      if (!t || !c) return;
+      const next = { top: Math.round(t.bottom), bottom: Math.round(window.innerHeight - c.top) };
+      setInset((prev) => (prev.top === next.top && prev.bottom === next.bottom ? prev : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (top.current) observer.observe(top.current);
+    if (caption.current) observer.observe(caption.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // A small label by the mouse pointer says what a click will do.
+  const tip = useRef<HTMLDivElement>(null);
+  const moveTip = (event: ReactPointerEvent) => {
+    if (event.pointerType === "mouse" && tip.current) {
+      tip.current.style.transform = `translate(${event.clientX + 14}px, ${event.clientY + 18}px)`;
+    }
+  };
 
   const closer = closerAt === view.index;
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const tabLabel = (tab: Tab) => TABS.find((t) => t.id === tab)!.label;
+  const stepTo = (next: number) => {
+    if (next < 0 || next > last) return null;
+    const tab = tabOf(exhibits[next]);
+    return tab === place.tab ? null : tabLabel(tab);
+  };
+  const prevRoom = stepTo(index - 1);
+  const nextRoom = stepTo(index + 1);
 
   return (
     <div className={styles.gallery}>
       <div
         className={styles.stage}
+        onPointerMove={moveTip}
         onPointerDown={(event) => {
           if (event.pointerType !== "mouse") swipeStart.current = { x: event.clientX, y: event.clientY };
         }}
@@ -180,7 +251,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
           swipeStart.current = null;
           if (!start) return;
           const dx = event.clientX - start.x;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y)) go(index + (dx < 0 ? 1 : -1));
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - start.y)) visit(index + (dx < 0 ? 1 : -1));
         }}
       >
         <Scene
@@ -193,59 +264,52 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
           closer={closer}
           poke={poke}
           onRoom={enterRoom}
+          onHover={setHoverLabel}
+          inset={inset}
         />
       </div>
       <div className={styles.veil} data-on={veiled || undefined} aria-hidden />
+      <div ref={tip} className={styles.tip} data-on={(hoverLabel && !veiled) || undefined} aria-hidden>
+        {hoverLabel}
+      </div>
 
-      <nav className={styles.rails} aria-label="Go to an exhibit">
-        <StopList title="Projects" stops={projectStops} index={index} onGo={jump} className={styles.railLeft} />
-        <StopList title="Work" stops={workStops} index={index} onGo={jump} className={styles.railRight} />
-      </nav>
-
-      <header className={styles.top}>
-        <Link href="/" className={styles.back}>
-          ← Regular site
+      <header ref={top} className={styles.top}>
+        <Link href="/" className={styles.back} aria-label="Back to the regular site">
+          ← <span className={styles.wide}>Regular site</span>
         </Link>
-        <div className={styles.topActions}>
-          <button
-            type="button"
-            className={`button ${styles.menuButton}`}
-            aria-expanded={menuOpen}
-            aria-controls="gallery-menu"
-            onClick={() => {
-              setMenuOpen((open) => !open);
-              setAskOpen(false);
-            }}
-          >
-            {menuOpen ? "Close" : "Go to"}
-          </button>
-          <button
-            type="button"
-            className={`button ${askOpen ? "" : "primary"}`}
-            aria-expanded={askOpen}
-            aria-controls="gallery-ask"
-            onClick={() => {
-              setAskOpen((open) => !open);
-              setMenuOpen(false);
-            }}
-          >
-            {askOpen ? "Close" : "Ask"}
-          </button>
-        </div>
-      </header>
-
-      {menuOpen && (
-        <nav id="gallery-menu" className={styles.menu} aria-label="Go to an exhibit">
-          <button type="button" className={styles.stop} aria-current={index === 0 || undefined} onClick={() => jump(0)}>
-            Lobby
-          </button>
-          <StopList title="Projects" stops={projectStops} index={index} onGo={jump} />
-          <StopList title="Work" stops={workStops} index={index} onGo={jump} />
+        <nav className={styles.tabs} aria-label="Rooms">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={styles.tab}
+              aria-current={place.tab === tab.id ? "location" : undefined}
+              onClick={() => openTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </nav>
-      )}
+        <button
+          type="button"
+          className={`button ${touring ? "" : "primary"} ${styles.tourButton}`}
+          aria-pressed={touring}
+          onClick={() => {
+            if (touring) return setTouring(false);
+            setAskOpen(false);
+            if (index === last) go(0);
+            setTouring(true);
+          }}
+        >
+          {touring ? "Stop tour" : "Take the tour"}
+        </button>
+      </header>
 
       {askOpen && (
         <aside id="gallery-ask" className={styles.askPanel} aria-label="Ask about my work">
+          <button type="button" className={styles.close} aria-label="Close Ask" onClick={() => setAskOpen(false)}>
+            ×
+          </button>
           <Ask
             action={(doc) => {
               const target = exhibitIndexForDoc(exhibits, doc.id);
@@ -255,7 +319,7 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
                   type="button"
                   className={styles.showMe}
                   onClick={() => {
-                    go(target);
+                    visit(target);
                     setAskOpen(false);
                   }}
                 >
@@ -267,121 +331,91 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
         </aside>
       )}
 
-      <section key={exhibit.id} className={styles.card} aria-live="polite" aria-labelledby="exhibit-title">
-        <p className="eyebrow">{exhibit.eyebrow}</p>
-        <h1 id="exhibit-title" className={styles.title}>
-          {exhibit.title}
-        </h1>
-        <p className={styles.subtitle}>{exhibit.subtitle}</p>
-        <div className={styles.body}>
-          {exhibit.body.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-        </div>
-        {exhibit.tags.length > 0 && (
-          <ul className="tags">
-            {exhibit.tags.map((tag) => (
-              <li key={tag}>{tag}</li>
-            ))}
-          </ul>
-        )}
-        {(exhibit.kind === "project" || exhibit.kind === "work") && (
-          <p className={styles.hint}>
-            {closerAt === index
-              ? "Click it again to step back."
-              : exhibit.kind === "work"
-                ? "Click it to step closer and set it moving."
-                : "Click it to step closer."}
-          </p>
-        )}
-        <div className={styles.cardActions}>
-          {exhibit.kind === "intro" && (
-            <>
-              <button type="button" className="button primary" onClick={() => jump(projectStops[0].index)}>
-                Projects
-              </button>
-              <button type="button" className="button" onClick={() => jump(workStops[0].index)}>
-                Work
-              </button>
-            </>
-          )}
-          {exhibit.kind === "ai" && (
-            <button type="button" className="button primary" onClick={() => setAskOpen(true)}>
-              Ask a question
-            </button>
-          )}
-          {exhibit.links.map((link) =>
-            link.external ? (
-              <a key={link.href} href={link.href} className={styles.link} target="_blank" rel="noopener noreferrer">
-                {link.label} ↗
-              </a>
-            ) : (
-              <Link key={link.href} href={link.href} className={styles.link}>
-                {link.label} →
-              </Link>
-            ),
+      <section ref={caption} className={styles.caption} aria-labelledby="exhibit-title">
+        <div key={exhibit.id} className={styles.captionText} aria-live="polite">
+          <p className="eyebrow">{exhibit.eyebrow}</p>
+          <h1 id="exhibit-title" className={styles.title}>
+            {exhibit.title}
+          </h1>
+          <p className={styles.subtitle}>{exhibit.subtitle}</p>
+          {more && (
+            <div id="exhibit-more" className={styles.more}>
+              <div className={styles.body}>
+                {exhibit.body.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </div>
+              {exhibit.tags.length > 0 && (
+                <ul className="tags">
+                  {exhibit.tags.map((tag) => (
+                    <li key={tag}>{tag}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
-      </section>
-
-      <nav className={styles.controls} aria-label="Exhibits">
-        <button type="button" className="button" onClick={() => go(index - 1)} disabled={index === 0}>
-          ← <span className={styles.wide}>Previous</span>
-        </button>
-        <ol className={styles.dots}>
-          {exhibits.map((e, i) => (
-            <li key={e.id}>
-              <button
-                type="button"
-                className={styles.dot}
-                aria-label={e.title}
-                aria-current={i === index ? "step" : undefined}
-                onClick={() => go(i)}
-              />
-            </li>
-          ))}
-        </ol>
-        <button type="button" className="button" onClick={() => go(index + 1)} disabled={index === last}>
-          <span className={styles.wide}>Next</span> →
-        </button>
-      </nav>
-    </div>
-  );
-}
-
-function StopList({
-  title,
-  stops,
-  index,
-  onGo,
-  className = "",
-}: {
-  title: string;
-  stops: { exhibit: Exhibit; index: number }[];
-  index: number;
-  onGo: (index: number) => void;
-  className?: string;
-}) {
-  const here = stops.some((s) => s.index === index);
-  return (
-    <div className={`${styles.list} ${className}`}>
-      <button type="button" className={styles.listTitle} data-here={here || undefined} onClick={() => onGo(stops[0].index)}>
-        {title}
-      </button>
-      <ol>
-        {stops.map(({ exhibit, index: i }) => (
-          <li key={exhibit.id}>
+        <div className={styles.captionFoot}>
+          <div className={styles.actions}>
+            {exhibit.kind === "intro" && !touring && (
+              <button type="button" className="button primary" onClick={() => setTouring(true)}>
+                Take the tour
+              </button>
+            )}
+            {exhibit.kind === "ai" && (
+              <button type="button" className="button primary" onClick={() => setAskOpen(true)}>
+                Ask a question
+              </button>
+            )}
             <button
               type="button"
-              className={styles.stop}
-              aria-current={i === index ? "location" : undefined}
-              onClick={() => onGo(i)}
+              className={styles.moreButton}
+              aria-expanded={more}
+              aria-controls="exhibit-more"
+              onClick={() => setMore((open) => !open)}
             >
-              {exhibit.title}
+              {more ? "Less" : "More"}
             </button>
-          </li>
-        ))}
-      </ol>
+            {exhibit.links.map((link) =>
+              link.external ? (
+                <a key={link.href} href={link.href} className={styles.link} target="_blank" rel="noopener noreferrer">
+                  {link.label} ↗
+                </a>
+              ) : (
+                <Link key={link.href} href={link.href} className={styles.link}>
+                  {link.label} →
+                </Link>
+              ),
+            )}
+          </div>
+          <nav className={styles.steps} aria-label="Exhibits">
+            <button
+              type="button"
+              className={styles.step}
+              onClick={() => visit(index - 1)}
+              disabled={index === 0}
+              aria-label={prevRoom ? `Previous: ${prevRoom}` : "Previous"}
+            >
+              ←{prevRoom && <span className={styles.stepRoom}> {prevRoom}</span>}
+            </button>
+            {place.of > 1 && (
+              <span className={styles.count}>
+                {place.at} of {place.of}
+              </span>
+            )}
+            <button
+              type="button"
+              className={styles.step}
+              onClick={() => visit(index + 1)}
+              disabled={index === last}
+              aria-label={nextRoom ? `Next: ${nextRoom}` : "Next"}
+            >
+              {nextRoom && <span className={styles.stepRoom}>{nextRoom} </span>}→
+            </button>
+          </nav>
+        </div>
+        {touring && <div key={index} className={styles.tourProgress} style={{ animationDuration: `${DWELL_MS}ms` }} aria-hidden />}
+      </section>
     </div>
   );
 }
