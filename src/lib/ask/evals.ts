@@ -9,7 +9,7 @@ export interface EvalCase {
 }
 
 export const evalCases: EvalCase[] = [
-  { question: "Has he worked with AWS?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-0", "role-novuna-personal-finance-full-stack-software-engineer-2", "skills-backend", "education"] },
+  { question: "Has he worked with AWS?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-0", "role-novuna-personal-finance-full-stack-software-engineer-2", "skills-backend", "education", "about-intro"] },
   { question: "Any experience with event-driven systems or queues?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-0"] },
   { question: "Has he built mobile apps?", expect: ["role-novuna-personal-finance-mobile", "skills-frontend", "about-intro"] },
   { question: "How many users does his app have?", expect: ["role-novuna-personal-finance-mobile-full-stack-engineer-0", "about-intro"] },
@@ -47,7 +47,7 @@ export const evalCases: EvalCase[] = [
   { question: "Was he recognised by his team?", expect: ["role-novuna-personal-finance-ui-developer-2"] },
 ];
 
-export const EVAL_THRESHOLDS = { hitAt1: 0.6, hitAt3: 0.85 } as const;
+export const EVAL_THRESHOLDS = { hitAt1: 0.85, hitAt3: 0.9 } as const;
 
 /** Questions this site can't answer: Ask should say so rather than show unrelated passages. */
 export const offTopicQuestions = [

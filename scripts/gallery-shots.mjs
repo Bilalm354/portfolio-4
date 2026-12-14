@@ -35,14 +35,15 @@ function redactPhoneNumbers() {
 await mkdir("public/gallery", { recursive: true });
 const browser = await chromium.launch();
 for (const [slug, { url, prepare }] of Object.entries(targets)) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: "light" });
+  // A desktop layout at 1.6× gives 2048 × 1280, sharp enough for the frames when the camera is close.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.6, colorScheme: "light" });
   await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
   await page.waitForTimeout(2500);
   await prepare?.(page);
   await page.evaluate(redactPhoneNumbers);
   await page.waitForTimeout(300);
   const png = await page.screenshot();
-  await sharp(png).resize(1024, 640).webp({ quality: 72 }).toFile(`public/gallery/${slug}.webp`);
+  await sharp(png).resize(2048, 1280).webp({ quality: 78 }).toFile(`public/gallery/${slug}.webp`);
   console.log(`saved public/gallery/${slug}.webp`);
   await page.close();
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { KEYWORD_WEIGHT, MIN_SCORE } from "@/lib/ask/rank";
+import { CENTRE_WEIGHT, KEYWORD_WEIGHT, MIN_SCORE } from "@/lib/ask/rank";
 import { ASK_MODEL } from "@/lib/ask/model";
 import styles from "./how.module.css";
 // Written by scripts/build-ask.ts (`npm run ask`), which runs before `next build`.
@@ -84,6 +84,14 @@ export default function HowItWorks() {
               Embeddings understand that “event-driven” relates to “EventBridge”; keywords catch exact names that a
               small model blurs. The final score is cosine similarity plus {KEYWORD_WEIGHT} × the share of your words
               found in the passage. Below a similarity of {MIN_SCORE}, it says it doesn&apos;t know.
+            </dd>
+          </div>
+          <div>
+            <dt>Centred vectors</dt>
+            <dd>
+              A small model places all text close together, so broad passages like &ldquo;About me&rdquo; looked
+              similar to almost every question. Taking {CENTRE_WEIGHT} of the average passage vector away from every
+              vector lets the specific answer win. It lifted the right answer first from 75% to over 85%.
             </dd>
           </div>
           <div>

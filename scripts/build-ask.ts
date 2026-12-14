@@ -13,7 +13,16 @@ import path from "node:path";
 import { env, pipeline } from "@huggingface/transformers";
 import { buildDocs, embeddingText } from "../src/lib/ask/docs";
 import { EVAL_THRESHOLDS, evalCases, offTopicQuestions } from "../src/lib/ask/evals";
-import { type AskIndex, type Hit, type IndexedDoc, MIN_SCORE, rankByKeywords, rankHybrid } from "../src/lib/ask/rank";
+import {
+  type AskIndex,
+  centre,
+  type Hit,
+  type IndexedDoc,
+  MIN_SCORE,
+  meanVector,
+  rankByKeywords,
+  rankHybrid,
+} from "../src/lib/ask/rank";
 import { ASK_MODEL, ASK_MODEL_FILES, ASK_POOLING, ASK_QUERY_PREFIX } from "../src/lib/ask/model";
 
 const root = process.cwd();
@@ -34,19 +43,23 @@ async function main() {
 
   // 1. Index
   const docs = buildDocs();
-  const vectors = await embed(docs.map(embeddingText));
-  const indexed: IndexedDoc[] = docs.map((doc, i) => ({ ...doc, vector: vectors[i].map(round) }));
+  const raw = await embed(docs.map(embeddingText));
+  const mean = meanVector(raw).map(round);
+  const indexed: IndexedDoc[] = docs.map((doc, i) => ({ ...doc, vector: centre(raw[i], mean).map(round) }));
   const index: AskIndex = {
     model: ASK_MODEL,
-    dims: vectors[0].length,
+    dims: raw[0].length,
     builtAt: new Date().toISOString(),
+    mean,
     docs: indexed,
   };
   await mkdir(path.join(publicDir, "ask"), { recursive: true });
   await writeFile(path.join(publicDir, "ask", "index.json"), JSON.stringify(index));
 
   // 2. Evals: the same functions the browser runs, on the same rounded vectors.
-  const questionVectors = await embed(evalCases.map((c) => ASK_QUERY_PREFIX + c.question));
+  const embedQuestions = async (questions: string[]) =>
+    (await embed(questions.map((q) => ASK_QUERY_PREFIX + q))).map((v) => centre(v, mean));
+  const questionVectors = await embedQuestions(evalCases.map((c) => c.question));
   const matches = (hits: Hit[], expect: string[], k: number) =>
     hits.slice(0, k).some((hit) => expect.some((prefix) => hit.doc.id.startsWith(prefix)));
   const score = (rank: (question: string, i: number) => Hit[]) => {
@@ -66,7 +79,7 @@ async function main() {
   const keywords = score((q) => rankByKeywords(q, indexed, 3));
 
   // Declining: off-topic questions should fall below MIN_SCORE, answerable ones should not.
-  const offTopicVectors = await embed(offTopicQuestions.map((q) => ASK_QUERY_PREFIX + q));
+  const offTopicVectors = await embedQuestions(offTopicQuestions);
   const topScore = (q: string, v: number[]) => rankHybrid(q, v, indexed, 1)[0]?.score ?? 0;
   const offTopicDeclined = round(
     offTopicQuestions.filter((q, i) => topScore(q, offTopicVectors[i]) < MIN_SCORE).length / offTopicQuestions.length,
@@ -106,7 +119,12 @@ async function main() {
   console.log(`  hybrid        hit@1 ${evals.hybrid.hitAt1}  hit@3 ${evals.hybrid.hitAt3}`);
   console.log(`  keywords only hit@1 ${evals.keywordsOnly.hitAt1}  hit@3 ${evals.keywordsOnly.hitAt3}`);
   console.log(`  declined: ${offTopicDeclined} of off-topic, ${answerableDeclined} of answerable`);
-  if (process.env.ASK_DEBUG) for (const m of evals.first) console.log(`  not first: "${m.question}" -> ${m.top[0]}`);
+  if (process.env.ASK_DEBUG) {
+    for (const m of evals.first) console.log(`  not first: "${m.question}" -> ${m.top[0]}`);
+    const scores = (qs: string[], vs: number[][]) => qs.map((q, i) => round(topScore(q, vs[i]))).sort();
+    console.log(`  top scores, answerable: ${scores(evalCases.map((c) => c.question), questionVectors).join(" ")}`);
+    console.log(`  top scores, off-topic:  ${scores(offTopicQuestions, offTopicVectors).join(" ")}`);
+  }
   for (const miss of evals.misses) console.log(`  miss: "${miss.question}" -> ${miss.top.join(", ")}`);
 
   if (evals.hybrid.hitAt1 < EVAL_THRESHOLDS.hitAt1 || evals.hybrid.hitAt3 < EVAL_THRESHOLDS.hitAt3) {

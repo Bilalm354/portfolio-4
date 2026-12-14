@@ -27,12 +27,24 @@ export interface Project {
   draft?: boolean;
 }
 
+/** A big figure for the gallery's number walls. Any number must appear word for word in the role's points. */
+export interface Figure {
+  value: string;
+  label: string;
+}
+
 export interface Role {
   title: string;
   company: string;
   product: string;
   period: string;
   points: string[];
+  /** Tools named in the points, shown as marks in the gallery. */
+  stack?: string[];
+  /** Number-wall figures for the gallery, taken from the points. */
+  figures?: Figure[];
+  /** The generic object on this product's plinth in the gallery. Nothing from the real product. */
+  symbol?: "phone" | "queue" | "kitchen";
 }
 
 export interface SkillGroup {

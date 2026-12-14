@@ -1,16 +1,25 @@
 import { experience } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
-import type { Role } from "@/content/types";
+import type { Figure, Role } from "@/content/types";
 import { projectDocPrefix, roleDocPrefix } from "@/lib/ask/docs";
 
 export type Vec3 = [number, number, number];
 
 export type ExhibitKind = "intro" | "project" | "work" | "ai";
+export type RoomId = "lobby" | "projects" | "work";
+
+export interface ExhibitLink {
+  label: string;
+  href: string;
+  /** Opens another site in a new tab. */
+  external?: boolean;
+}
 
 export interface Exhibit {
   id: string;
   kind: ExhibitKind;
+  room: RoomId;
   /** Small label above the title, e.g. "Project" or "2022 – 2026". */
   eyebrow: string;
   title: string;
@@ -20,7 +29,10 @@ export interface Exhibit {
   tags: string[];
   /** Screenshot shown on a project's screen. */
   image?: string;
-  link?: { label: string; href: string };
+  links: ExhibitLink[];
+  /** Work only: the number wall and the object on the plinth. */
+  figures?: Figure[];
+  symbol?: Role["symbol"];
   /** Where the exhibit stands, and which way it faces (radians about the y axis). */
   position: Vec3;
   rotationY: number;
@@ -30,48 +42,84 @@ export interface Exhibit {
   askPrefixes: string[];
 }
 
-/** The hall runs from the entrance at +z towards -z. */
-export const HALL = { width: 10, height: 4.2, startZ: 6 } as const;
+/**
+ * Rooms are boxes on the floor plan. The lobby is at the front (+z); the Projects and Work rooms
+ * sit behind it, side by side, each reached through one doorway in the lobby's back wall (z = 0).
+ */
+export interface Room {
+  id: RoomId;
+  name: string;
+  x: [number, number];
+  z: [number, number];
+  /** The centre of this room's doorway on the z = 0 wall; the lobby has none of its own. */
+  doorX?: number;
+}
+
+export interface Gallery {
+  rooms: Room[];
+  exhibits: Exhibit[];
+}
+
+export const WALL_HEIGHT = 4.2;
+export const DOOR = { width: 2.2, height: 2.9 } as const;
 
 const EYE = 1.6;
-const WALL_X = HALL.width / 2 - 0.08;
-const PROJECT_SPACING = 7.5;
-const WORK_SPACING = 6;
+const ROOM_WIDTH = 9;
+const LOBBY_DEPTH = 11;
+const WALL_INSET = 0.08;
+const PROJECT_SPACING = 6.5;
+const WORK_SPACING = 4.5;
+
+/**
+ * Where the i-th of n exhibits hangs: down the first wall (away from the door), then back along
+ * the other. Neighbours on the tour then share a wall, so moving between them is a short slide
+ * with no turn, and only the one turn across the room needs a fade.
+ */
+export function wallSlot(i: number, n: number): { firstWall: boolean; slot: number } {
+  const perWall = Math.ceil(n / 2);
+  return i < perWall ? { firstWall: true, slot: i } : { firstWall: false, slot: 2 * perWall - 1 - i };
+}
 
 function introExhibit(): Exhibit {
   return {
     id: "intro",
     kind: "intro",
+    room: "lobby",
     eyebrow: "Gallery",
     title: profile.name,
     subtitle: profile.role,
-    body: [profile.headline, "Walk through with the arrows, swipe, or click an exhibit."],
+    body: [profile.headline, "Walk through with the arrows or a swipe, or go straight to Projects or Work."],
     tags: [],
-    position: [0, 0, 4],
+    links: [],
+    position: [0, 0, LOBBY_DEPTH - 1],
     rotationY: 0,
-    camera: { position: [0, 1.75, 5], target: [0, 1.4, -12] },
+    camera: { position: [0, 1.75, LOBBY_DEPTH - 0.6], target: [0, 1.7, 0] },
     askPrefixes: ["about-"],
   };
 }
 
-function projectExhibits(): Exhibit[] {
+function projectExhibits(room: Room): Exhibit[] {
   return projects.map((project, i) => {
-    const left = i % 2 === 0;
-    const z = -3 - Math.floor(i / 2) * PROJECT_SPACING;
-    const x = left ? -WALL_X : WALL_X;
+    const { firstWall: left, slot } = wallSlot(i, projects.length);
+    const z = -4 - slot * PROJECT_SPACING;
+    const x = left ? room.x[0] + WALL_INSET : room.x[1] - WALL_INSET;
+    const centre = (room.x[0] + room.x[1]) / 2;
+    const links: ExhibitLink[] = [{ label: "Read the case study", href: `/projects/${project.slug}` }];
+    if (project.live) links.push({ ...project.live, external: true });
     return {
       id: `project-${project.slug}`,
       kind: "project",
+      room: "projects",
       eyebrow: `Project · ${project.period}`,
       title: project.name,
       subtitle: project.tagline,
       body: [project.summary],
       tags: project.stack.slice(0, 5),
       image: `/gallery/${project.slug}.webp`,
-      link: { label: "Read the case study", href: `/projects/${project.slug}` },
+      links,
       position: [x, 0, z],
       rotationY: left ? Math.PI / 2 : -Math.PI / 2,
-      camera: { position: [left ? -0.6 : 0.6, EYE, z], target: [x, EYE + 0.15, z] },
+      camera: { position: [centre + (left ? 0.4 : -0.4), EYE, z], target: [x, EYE + 0.35, z] },
       askPrefixes: [projectDocPrefix(project.slug)],
     };
   });
@@ -94,15 +142,21 @@ export function yearsOf(roles: Role[]): string {
   return `${Math.min(...years)} – ${end}`;
 }
 
-function workExhibits(firstZ: number): Exhibit[] {
-  return groupRoles(experience).map((roles, i) => {
+function workExhibits(room: Room): Exhibit[] {
+  const groups = groupRoles(experience);
+  return groups.map((roles, i) => {
     const [latest] = roles;
-    const left = i % 2 === 1;
-    const x = left ? -2.2 : 2.2;
-    const z = firstZ - i * WORK_SPACING;
+    // The Work room is on the right, so its tour starts down the right-hand wall.
+    const { firstWall: right, slot } = wallSlot(i, groups.length);
+    const wallX = right ? room.x[1] : room.x[0];
+    const facing = right ? -1 : 1;
+    const plinthX = wallX + facing * 1.9;
+    const z = -4 - slot * WORK_SPACING;
+    const centre = (room.x[0] + room.x[1]) / 2;
     return {
       id: `work-${i}`,
       kind: "work",
+      room: "work",
       eyebrow: `Work · ${yearsOf(roles)}`,
       title: latest.product,
       // Oldest title first, so a promotion reads left to right.
@@ -111,19 +165,26 @@ function workExhibits(firstZ: number): Exhibit[] {
         .reverse()
         .join(" → ")}`,
       body: roles.flatMap((r) => r.points).slice(0, 3),
-      tags: [],
-      position: [x, 0, z],
-      rotationY: 0,
-      camera: { position: [x * 0.35, 1.8, z + 3.7], target: [x, 1.0, z] },
+      tags: [...new Set(roles.flatMap((r) => r.stack ?? []))],
+      links: [],
+      figures: roles.flatMap((r) => r.figures ?? []),
+      symbol: roles.find((r) => r.symbol)?.symbol,
+      position: [plinthX, 0, z],
+      rotationY: right ? -Math.PI / 2 : Math.PI / 2,
+      camera: {
+        position: [centre + facing * 3.1, 1.85, z],
+        target: [wallX + facing * 0.9, 1.55, z],
+      },
       askPrefixes: roles.map(roleDocPrefix),
     };
   });
 }
 
-function aiExhibit(z: number): Exhibit {
+function aiExhibit(): Exhibit {
   return {
     id: "ai",
     kind: "ai",
+    room: "lobby",
     eyebrow: "AI kiosk",
     title: "Ask about my work",
     subtitle: "A small AI model that runs on your device",
@@ -131,25 +192,75 @@ function aiExhibit(z: number): Exhibit {
       "Questions are answered by semantic search over this site, computed in your browser. Nothing is sent to a server, and it costs nothing to run.",
     ],
     tags: ["transformers.js", "Embeddings", "Evals in CI"],
-    link: { label: "How this site works", href: "/how-it-works" },
-    position: [0, 0, z],
+    links: [{ label: "How this site works", href: "/how-it-works" }],
+    position: [0, 0, 1.1],
     rotationY: 0,
-    camera: { position: [0, EYE, z + 4.2], target: [0, 1.4, z] },
+    camera: { position: [0, 1.75, 6.4], target: [0, 1.55, 1.1] },
     askPrefixes: ["skills-ai"],
   };
 }
 
-/** Every stop on the tour, in order: entrance, projects, work, then the AI kiosk. */
-export function buildExhibits(): Exhibit[] {
-  const projectStops = projectExhibits();
-  const lastProjectZ = Math.min(0, ...projectStops.map((e) => e.position[2]));
-  const workStops = workExhibits(lastProjectZ - 6.5);
-  const lastWorkZ = Math.min(lastProjectZ, ...workStops.map((e) => e.position[2]));
-  return [introExhibit(), ...projectStops, ...workStops, aiExhibit(lastWorkZ - 7)];
+const depthFor = (stops: number, spacing: number) => 4 + Math.max(0, stops - 1) * spacing + 3.5;
+
+/** The whole gallery: rooms, then every stop on the tour (lobby, Projects room, Work room, back to the kiosk). */
+export function buildGallery(): Gallery {
+  const projectsRoom: Room = {
+    id: "projects",
+    name: "Projects",
+    x: [-ROOM_WIDTH, 0],
+    z: [-depthFor(Math.ceil(projects.length / 2), PROJECT_SPACING), 0],
+    doorX: -ROOM_WIDTH / 2,
+  };
+  const workRoom: Room = {
+    id: "work",
+    name: "Work",
+    x: [0, ROOM_WIDTH],
+    z: [-depthFor(Math.ceil(groupRoles(experience).length / 2), WORK_SPACING), 0],
+    doorX: ROOM_WIDTH / 2,
+  };
+  const lobby: Room = { id: "lobby", name: "Lobby", x: [-ROOM_WIDTH, ROOM_WIDTH], z: [0, LOBBY_DEPTH] };
+  return {
+    rooms: [lobby, projectsRoom, workRoom],
+    exhibits: [introExhibit(), ...projectExhibits(projectsRoom), ...workExhibits(workRoom), aiExhibit()],
+  };
 }
 
-/** The far end of the hall, just behind the last exhibit. */
-export const hallEndZ = (exhibits: Exhibit[]) => Math.min(...exhibits.map((e) => e.position[2])) - 2.5;
+export const buildExhibits = () => buildGallery().exhibits;
+
+/** The room a point on the floor plan is in. Doorways count as the lobby. */
+export function roomAt(rooms: Room[], [x, , z]: Vec3): Room {
+  return (
+    rooms.find((r) => r.id !== "lobby" && x >= r.x[0] && x <= r.x[1] && z >= r.z[0] && z < -0.01) ??
+    rooms.find((r) => r.id === "lobby")!
+  );
+}
+
+/** Keeps a camera position inside a room, clear of its walls. */
+export function clampToRoom(room: Room, [x, y, z]: Vec3, margin = 0.35): Vec3 {
+  const clamp = (v: number, [lo, hi]: [number, number]) => Math.max(lo + margin, Math.min(hi - margin, v));
+  return [clamp(x, room.x), y, clamp(z, room.z)];
+}
+
+export type Transition = "glide" | "fade";
+
+/** How far the camera turns between two stops, in radians, looking across the floor. */
+export function turnBetween(from: Exhibit, to: Exhibit): number {
+  const heading = ({ camera }: Exhibit) =>
+    Math.atan2(camera.target[0] - camera.position[0], camera.target[2] - camera.position[2]);
+  const d = Math.abs(heading(from) - heading(to)) % (2 * Math.PI);
+  return d > Math.PI ? 2 * Math.PI - d : d;
+}
+
+/**
+ * Short moves that keep facing the same way glide; anything else (another room, turning round,
+ * a long trip) dips to the wall colour and back, which is calmer than swinging the camera.
+ */
+export function transitionBetween(from: Exhibit, to: Exhibit): Transition {
+  if (from.room !== to.room) return "fade";
+  const [ax, , az] = from.camera.position;
+  const [bx, , bz] = to.camera.position;
+  return turnBetween(from, to) <= Math.PI / 4 && Math.hypot(ax - bx, az - bz) <= 9 ? "glide" : "fade";
+}
 
 /** The exhibit an Ask answer comes from, if it has one. */
 export function exhibitIndexForDoc(exhibits: Exhibit[], docId: string): number {

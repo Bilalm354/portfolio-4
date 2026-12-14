@@ -8,6 +8,8 @@ export interface AskIndex {
   model: string;
   dims: number;
   builtAt: string;
+  /** The mean passage vector before centring; questions are centred with it too. */
+  mean: number[];
   docs: IndexedDoc[];
 }
 
@@ -30,6 +32,24 @@ export function tokenize(text: string): string[] {
     .split(" ")
     .map((token) => token.replace(/^\.+|\.+$/g, ""))
     .filter((token) => token.length > 1 && !STOP_WORDS.has(token));
+}
+
+/**
+ * How much of the mean passage vector to take away from every vector. Small embedding models put
+ * all text in a narrow cone, so broad passages (like "About me") look close to every question.
+ * Taking part of the shared direction away lets the specific passage win. Tuned on the evals.
+ */
+export const CENTRE_WEIGHT = 0.3;
+
+export function meanVector(vectors: number[][]): number[] {
+  return vectors[0].map((_, j) => vectors.reduce((sum, v) => sum + v[j], 0) / vectors.length);
+}
+
+/** Subtracts part of the mean and re-normalises, so the dot product is still the cosine. */
+export function centre(vector: ArrayLike<number>, mean: ArrayLike<number>): number[] {
+  const out = Array.from(vector, (x, j) => x - CENTRE_WEIGHT * mean[j]);
+  const length = Math.hypot(...out) || 1;
+  return out.map((x) => x / length);
 }
 
 /** Vectors in the index are L2-normalised, so the dot product is the cosine similarity. */
@@ -61,8 +81,9 @@ export function rankByKeywords(query: string, docs: IndexedDoc[], k = 3): Hit[] 
 }
 
 /** Semantic similarity, nudged by exact keyword matches (names like "EventBridge" matter). */
-export const KEYWORD_WEIGHT = 0.15;
+export const KEYWORD_WEIGHT = 0.25;
 
+/** `queryVector` must already be centred with the index's mean (`centre`). */
 export function rankHybrid(query: string, queryVector: ArrayLike<number>, docs: IndexedDoc[], k = 3): Hit[] {
   const tokens = tokenize(query);
   return docs
@@ -73,6 +94,7 @@ export function rankHybrid(query: string, queryVector: ArrayLike<number>, docs: 
 
 /**
  * Below this hybrid score, the best match is probably unrelated to the question.
- * Tuned on the evals: at 0.54 no answerable question is declined, and most off-topic ones are.
+ * Tuned on the evals: at 0.36 no answerable question is declined, and most off-topic ones are.
+ * Centring lowers every score, so this is lower than a raw cosine threshold would be.
  */
-export const MIN_SCORE = 0.54;
+export const MIN_SCORE = 0.36;

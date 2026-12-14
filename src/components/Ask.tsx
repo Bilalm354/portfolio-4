@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { AskDoc } from "@/lib/ask/docs";
-import { type AskIndex, type Hit, MIN_SCORE, rankByKeywords, rankHybrid } from "@/lib/ask/rank";
+import { type AskIndex, centre, type Hit, MIN_SCORE, rankByKeywords, rankHybrid } from "@/lib/ask/rank";
 import type { WorkerResponse } from "@/lib/ask/embed.worker";
 import styles from "./Ask.module.css";
 
@@ -51,7 +51,7 @@ export default function Ask({ action }: AskProps = {}) {
         pendingQuestion.current.delete(message.id);
         if (message.id !== latestId.current || question === undefined) return;
         const index = await loadIndex();
-        setHits(rankHybrid(question, message.vector, index.docs, 3));
+        setHits(rankHybrid(question, centre(message.vector, index.mean), index.docs, 3));
         setStatus({ kind: "semantic", ms: message.ms });
       } else if (message.type === "error") {
         setStatus({ kind: "fallback", reason: "The on-device model couldn't start here, so these are keyword matches." });

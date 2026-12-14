@@ -90,6 +90,30 @@ Exhibits are generated from `src/content/` (projects, experience), so the hall, 
 
 **How it's built:** `src/lib/gallery/` holds the pure parts (exhibit layout from content, device check), tested in `tests/gallery.test.ts`. `src/components/gallery/` holds the overlay UI (`Gallery.tsx`) and the R3F scene (`Scene.tsx`), loaded with `next/dynamic` (`ssr: false`), so three.js (about 245 KB gzipped) downloads only after the gallery opens. Plaques and the floor are drawn on canvases in code, with no font or model files. The camera frames each exhibit in the space beside the info card and pulls back on narrow screens.
 
+### Gallery v2 (built 14 December 2026)
+
+Decided with the owner (all four recommendations taken):
+
+| | Decision |
+|---|---|
+| Rooms | **Lobby hub.** The lobby holds the AI kiosk and the owner's name, with two doorways in its back wall: **Projects** (left) and **Work** (right). The tour goes lobby → Projects → Work → back to the kiosk. The camera walked through the doorways at first; since replaced by glides and fades (below). Still no free walking |
+| Number walls | **CV numbers only**, and a test checks every number appears word for word in the role's points: MyNPF "550,000 registered users", "2 million API requests a month"; lending "225,000+ applications", "100+ production incidents resolved"; Wren "Web ↔ 3D, planner and renderer kept in sync" (no number). "40% less database load" and "14 releases" are not in the CV, so they are not used |
+| Objects | **Generic, built in code, with subtle motion** only while you stand at them (none with reduced motion): a blank phone with a glowing screen (MyNPF), messages flowing along a queue between two services (lending), a low-poly L-shaped kitchen run turning slowly (Wren). Nothing from the real products |
+| Tech marks | The tools named in each role's points, as navy chips on the number wall (`stack` in `experience.ts`, also tested against the points) |
+| Look | Soft **contact shadows** (one per room, rendered once). Still always light; no night hall |
+| Screenshots | Retaken at **2048 × 1280** (1280 × 800 layout at 1.6×) and checked by eye |
+| Links | Each project exhibit links to its case study and to the live site ("Play it", "Try it", "binday.org"), opening in a new tab |
+
+Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`, `symbol`); the floor plan and paths in `src/lib/gallery/exhibits.ts` (`buildGallery`, `roomAt`, `wallSlot`, `transitionBetween`, `clampToRoom`).
+
+**Calmer moves and direct navigation (14 December 2026).** The owner found the walks between exhibits uncomfortable (long camera trips through doorways and a 180° swing between alternating walls). Now:
+
+- Exhibits hang **down one wall and back along the other** (`wallSlot`), so tour neighbours share a wall.
+- Neighbours **glide**: a straight slide of 0.6–1.2 s with a sine ease and no turn. Anything else (another room, turning round, a long jump, Ask "Show me", reduced motion) **fades** to the wall colour in 0.22 s, jumps, and fades back (`transitionBetween`). The doorway walks (`travelPath`) are gone.
+- **Projects list on the left, Work list on the right** (matching the rooms) on screens at least 64rem wide and 38rem tall; a **"Go to"** menu with Lobby, Projects and Work on smaller ones. The lobby card has **Projects** and **Work** buttons.
+
+**Still to do:** try v2 on real phones (the Work room is 9 m wide, so number walls are only just fully visible at 360 px), then Lighthouse on `/gallery`.
+
 ## 5. Content inventory (first drafts)
 
 | Piece | One-liner | Stack highlights | Live |
@@ -109,7 +133,7 @@ Exhibits are generated from `src/content/` (projects, experience), so the hall, 
 |---|---|---|
 | **0. Planning** (this session) | This plan; project READMEs updated | done |
 | **1. Regular site live** | Next.js (static), content model, home/about, work, projects, contact; deployed on Vercel | **done** (domain switch pending) |
-| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (75% right answer first, 94% in top 3 as of 14 December 2026) |
+| **2. Ask v1 + evals** | In-browser semantic search, citations, eval set in CI, "How this site works" page | **done** (89% right answer first, 94% in top 3 as of 14 December 2026; CI gates at 85% and 90%) |
 | **3. Gallery v1** | R3F gallery, one hall, click-to-travel, plaques, Ask drives the camera, fallbacks (design in §4) | **done**; v2 in §11 |
 | **4. Polish** | OG images, analytics (free tier, privacy-friendly), Lighthouse gate in CI, case-study pages | 1–2 weeks |
 | **Next** | See §11 | — |
@@ -171,9 +195,9 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
    - **Project cards:** add one result each (users, councils, size, load time). Done with facts from the CV and project pages. *Open:* Bin Day has no user or council count yet; give one and it goes on the card (`result` in `projects.ts`).
    - **Footer:** add a "Feedback" mailto link.
    - **Redirect `bilal-minhas.vercel.app`** to `www.bilalminhas.com` to avoid duplicate content. Done in `next.config.ts` (308, matched on host), next to the `/cv` redirect.
-   - **Ask evals baseline was 73% right answer first, not 85%.** Now 75% first and 94% in the top 3. `ASK_DEBUG=1 npm run ask` lists every question whose first answer is wrong.
+   - **Ask evals:** back above 85% (14 December 2026): **89% right answer first**, 94% in the top 3 (still 89% after the later headline changes; "Has he worked with AWS?" now also accepts the intro, which names AWS, and the Ask contact passage says he is looking for a role). Two changes: vectors are centred (0.3 × the mean passage vector taken away, so broad "About me" passages stop winning every question), and only projects keep their name in the embedded text. Keyword weight is now 0.25 and the "don't know" threshold 0.36 (same decline rates as before). The CI gate is now 85% / 90%. `ASK_DEBUG=1 npm run ask` lists the questions whose first answer is wrong and the score spread.
 4. **"How I build" section** (on `/how-it-works` or its own page): the agentic workflow behind this site. Written plans, AGENTS.md, CI that gates on lint, types, tests and Ask evals. The repo is the proof.
-5. **Gallery v2**
+5. **Gallery v2** (done 14 December 2026; see §4 "Gallery v2")
    - **Rooms:** a lobby with the AI kiosk, then a **Projects room** and a **Work room**.
    - **Screenshots:** retake at 2× (2048×1280, now 1024×640) and check each by eye.
    - **Work exhibits:** replace the cubes with (a) **number walls**, big wall type such as "550,000 users", "£1.7B+ a year", "14 releases" (only numbers in the CV: "40% less database load" was removed in the CV pass); (b) **one symbolic object per role**, all generic (a blank phone for MyNPF, particles flowing through queues for the lending platform, a low-poly kitchen for Wren); (c) **tech-stack symbols** as simple navy marks. Words-only rule still applies: nothing from the real products.
@@ -185,6 +209,6 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
 
 ### Hand-off prompt for the next chat
 
-> Read AGENTS.md and PLAN.md §11 in my portfolio repo. Do items 1 and 2 (CV link, LinkedIn, new positioning), then item 3. Run lint, typecheck, tests and build, show light and dark screenshots at desktop and 360 px, push, and give me the preview link. Update PLAN.md as items are done.
+Items 1, 2, 3 and 5 are done. Next:
 
-Gallery v2 (item 5) is large: start it in its own chat with "Read AGENTS.md and PLAN.md §11 item 5, ask me any design questions with recommendations, then build gallery v2."
+> Read AGENTS.md and PLAN.md §11 in my portfolio repo. Do item 4 (a "How I build" section about the agentic workflow behind this site), asking me design questions with recommendations first. Run lint, typecheck, tests and build, show light and dark screenshots at desktop and 360 px, merge to main and give me the link. Update PLAN.md as items are done.

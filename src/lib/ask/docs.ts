@@ -92,12 +92,16 @@ export function buildDocs(): AskDoc[] {
     id: "contact",
     source: "Contact",
     title: "How to get in touch",
-    text: `Email ${profile.email}. Open to full-stack and mobile software engineering roles. CV at ${profile.siteUrl}${profile.cv}. Code is on GitHub at ${profile.github}; LinkedIn at ${profile.linkedin}.`,
+    text: `Email ${profile.email}. Looking for a new role: open to full-stack and mobile software engineering jobs. CV at ${profile.siteUrl}${profile.cv}. Code is on GitHub at ${profile.github}; LinkedIn at ${profile.linkedin}.`,
     href: "/#contact",
   });
 
   return docs;
 }
 
-/** The text that gets embedded: the source and title give a short passage its context. */
-export const embeddingText = (doc: AskDoc) => `${doc.source}. ${doc.title}. ${doc.text}`;
+/**
+ * The text that gets embedded. The title gives a short passage its context; a project's name does
+ * too, but a company or section name ("About", "Skills") only pulls unrelated questions towards it.
+ */
+export const embeddingText = (doc: AskDoc) =>
+  doc.id.startsWith("project-") ? `${doc.source}. ${doc.title}. ${doc.text}` : `${doc.title}. ${doc.text}`;
