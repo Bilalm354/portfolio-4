@@ -7,7 +7,7 @@ import { type AskIndex, centre, type Hit, MIN_SCORE, rankByKeywords, rankHybrid 
 import type { WorkerResponse } from "@/lib/ask/embed.worker";
 import styles from "./Ask.module.css";
 
-const SUGGESTIONS = ["Has he worked with AWS?", "What has he built with AI?", "How does he test his code?"];
+const SUGGESTIONS = ["Has he built React Native apps?", "Does he use AI coding agents?", "How does he test his code?"];
 
 type Status =
   | { kind: "idle" }
@@ -65,7 +65,7 @@ export default function Ask({ action }: AskProps = {}) {
 
   useEffect(() => () => workerRef.current?.terminate(), []);
 
-  /** Start downloading the index and model as soon as someone shows interest. */
+  /** Start downloading the index and model once the visitor starts typing a question. */
   const warm = useCallback(() => {
     loadIndex().catch(() => {});
     getWorker()?.postMessage({ type: "warm" });
@@ -122,13 +122,16 @@ export default function Ask({ action }: AskProps = {}) {
             id="ask-input"
             className={styles.input}
             type="search"
-            placeholder="e.g. Has he led a migration?"
+            placeholder="e.g. Has he worked with React Native?"
             autoComplete="off"
             enterKeyHint="search"
             maxLength={200}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onFocus={warm}
+            onChange={(event) => {
+              const next = event.target.value;
+              setQuery(next);
+              if (next.trim()) warm();
+            }}
           />
           <button className={`button primary ${styles.submit}`} type="submit">
             Ask
@@ -137,7 +140,7 @@ export default function Ask({ action }: AskProps = {}) {
         <ul className={styles.suggestions} aria-label="Example questions">
           {SUGGESTIONS.map((suggestion) => (
             <li key={suggestion}>
-              <button type="button" className={styles.chip} onPointerEnter={warm} onClick={() => ask(suggestion)}>
+              <button type="button" className={styles.chip} onClick={() => ask(suggestion)}>
                 {suggestion}
               </button>
             </li>

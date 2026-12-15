@@ -47,7 +47,7 @@ export const evalCases: EvalCase[] = [
   { question: "Was he recognised by his team?", expect: ["role-novuna-personal-finance-ui-developer-2"] },
 ];
 
-export const EVAL_THRESHOLDS = { hitAt1: 0.85, hitAt3: 0.9 } as const;
+export const EVAL_THRESHOLDS = { hitAt1: 0.9, hitAt3: 0.94 } as const;
 
 /** Questions this site can't answer: Ask should say so rather than show unrelated passages. */
 export const offTopicQuestions = [

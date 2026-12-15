@@ -10,11 +10,27 @@
   --radius: 14px;
   --measure: 42rem;
   --wide: 64rem;
-  color-scheme: light dark;
+  color-scheme: light;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b1733;
+  --surface: #10204a;
+  --ink: #ffffff;
+  --muted: #b8c3da;
+  --line: #4d66a3; /* 3.2:1 on --bg, 2.8:1 on --surface */
+  --accent: #ffffff;
+  --accent-soft: #1a2d5c;
+  --on-accent: #0b1733;
+  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0b1733;
     --surface: #10204a;
     --ink: #ffffff;
@@ -23,6 +39,7 @@
     --accent: #ffffff;
     --accent-soft: #1a2d5c;
     --on-accent: #0b1733;
+    color-scheme: dark;
   }
 }
 
@@ -135,6 +152,12 @@ a:hover {
   white-space: nowrap;
 }
 
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
 .nav-links {
   display: flex;
   gap: 1.5rem;
@@ -153,7 +176,58 @@ a:hover {
   color: var(--ink);
 }
 
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.theme-sun {
+  display: none;
+}
+
+.theme-moon {
+  display: block;
+}
+
+:root[data-theme="dark"] .theme-sun {
+  display: block;
+}
+
+:root[data-theme="dark"] .theme-moon {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-sun {
+    display: block;
+  }
+
+  :root:not([data-theme="light"]) .theme-moon {
+    display: none;
+  }
+}
+
 @media (max-width: 30rem) {
+  .nav-right {
+    gap: 0.75rem;
+  }
+
   .nav-links {
     gap: 0.8rem;
     font-size: 0.85rem;
@@ -166,8 +240,34 @@ a:hover {
 
 /* The hero links to the gallery too, so the smallest phones can drop it from the nav. */
 @media (max-width: 24.5rem) {
+  .container {
+    width: min(100% - 1.25rem, var(--wide));
+  }
+
+  .nav {
+    gap: 0.4rem;
+  }
+
+  .nav-name {
+    font-size: 0.92rem;
+  }
+
+  .nav-right {
+    gap: 0.4rem;
+  }
+
+  .nav-links {
+    gap: 0.4rem;
+    font-size: 0.76rem;
+  }
+
   .nav-gallery {
     display: none;
+  }
+
+  .theme-toggle {
+    width: 1.75rem;
+    height: 1.75rem;
   }
 }
 

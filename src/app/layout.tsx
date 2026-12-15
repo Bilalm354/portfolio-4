@@ -1,6 +1,8 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Inter, Newsreader } from "next/font/google";
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 import { profile } from "@/content/profile";
 import "./globals.css";
 
@@ -30,7 +32,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="en-GB" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body>
         <a className="skip-link" href="#main">
           Skip to content
@@ -40,20 +49,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="nav-name">
               {profile.name}
             </Link>
-            <ul className="nav-links">
-              <li>
-                <Link href="/#projects">Projects</Link>
-              </li>
-              <li>
-                <Link href="/#experience">Experience</Link>
-              </li>
-              <li>
-                <Link href="/#contact">Contact</Link>
-              </li>
-              <li className="nav-gallery">
-                <Link href="/gallery">Gallery</Link>
-              </li>
-            </ul>
+            <div className="nav-right">
+              <ul className="nav-links">
+                <li>
+                  <Link href="/#projects">Projects</Link>
+                </li>
+                <li>
+                  <Link href="/#experience">Experience</Link>
+                </li>
+                <li>
+                  <Link href="/#contact">Contact</Link>
+                </li>
+                <li className="nav-gallery">
+                  <Link href="/gallery">Gallery</Link>
+                </li>
+              </ul>
+              <ThemeToggle />
+            </div>
           </nav>
         </header>
         <main id="main">{children}</main>
@@ -67,6 +79,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </p>
           </div>
         </footer>
+        <Analytics />
       </body>
     </html>
   );

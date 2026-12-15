@@ -5,6 +5,7 @@ import { projects } from "@/content/projects";
 import { skills } from "@/content/skills";
 import type { Role } from "@/content/types";
 import Ask from "@/components/Ask";
+import { buildPersonJsonLd } from "@/lib/jsonld";
 import styles from "./home.module.css";
 
 /** Consecutive roles at the same company, so each company is shown once. */
@@ -19,8 +20,14 @@ const companies = experience.reduce<{ company: string; roles: Role[] }[]>((group
 const span = (roles: Role[]) => `${roles.at(-1)!.period.split(" – ")[0]} – ${roles[0].period.split(" – ")[1]}`;
 
 export default function Home() {
+  const personJsonLd = buildPersonJsonLd();
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd).replace(/</g, "\\u003c") }}
+      />
       <section className={`container ${styles.hero} fade-in`} aria-labelledby="hero-title">
         <p className="eyebrow">
           {profile.role} · {profile.location}
