@@ -7,7 +7,7 @@ const allProjects: Project[] = [
     tagline: "A 3D kart racer for phones that loads in under two seconds.",
     period: "2026",
     summary:
-      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race three AI rivals, or chase your own ghost for the global leaderboard. Every kart, track, tree and sound is generated in code, so the whole game is about 165 KB gzipped.",
+      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race three AI rivals, or chase your own ghost for the global leaderboard. Every kart, track, tree and sound is generated in code, so the whole bundle is about 165 KB gzipped.",
     result: "About 165 KB gzipped; every leaderboard lap is re-simulated on the server",
     stack: ["TypeScript", "three.js", "Vite", "Vercel Functions", "Neon Postgres", "Vitest", "Playwright"],
     highlights: [
@@ -17,7 +17,7 @@ const allProjects: Project[] = [
       },
       {
         title: "130 lines instead of 1.2 MB",
-        body: "The first version used a WebAssembly physics engine that was seven times bigger than the rest of the game. Karts on a flat track only need circles against walls, so I replaced it with a small custom collision module.",
+        body: "The first version used a 1.2 MB WebAssembly physics bundle that was seven times bigger than the rest of the game. Karts on a flat track only need circles against walls, so I replaced it with a small custom collision module.",
       },
       {
         title: "Tests that encode game feel",

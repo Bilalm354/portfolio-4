@@ -220,8 +220,8 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
    - **"Play it" link** to the live site on each project exhibit.
 6. **Checks**
    - The owner tries the gallery on real phones (iOS Safari, a mid-range Android).
-   - Lighthouse on `/` and `/gallery`, then a Lighthouse gate in CI.
-   - Fix the 7 px nav overflow at 320 px.
+   - Lighthouse on `/` and `/gallery`, then a Lighthouse gate in CI (queued in PR 3).
+   - ~~Fix the 7 px nav overflow at 320 px.~~ **Done in PR 1** (with manual theme toggle included).
 
 7. **Gallery interactions** (done 14 December 2026; drag-to-look was later removed, see 9): click the current exhibit to step closer (work objects spin or rush; kiosk opens Ask), doorways are clickable. *Open:* the owner tries it on a real phone; maybe keyboard look-around (e.g. Q/E).
 
@@ -229,8 +229,30 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
 
 9. **Bigger, livelier rooms** (done 14 December 2026): the owner didn't like drag-to-look, so it was removed (swipe is back on phones). Rooms are larger (13 m wide, 6 m walls, 15 m lobby, 3.2 m doorways) and have skylights, windows with a drawn sky and hills, low-poly plants, and four slow walking figures (still with reduced motion). *Open:* the owner tries it on a phone; the walking figures render every frame, so check battery and smoothness on a mid-range Android.
 
-### Hand-off prompt for the next chat
+## 12. Review & stacked PR roadmap (15 December 2026)
 
-Items 1, 2, 3 and 5 are done. Next:
+Decided with the owner after a full codebase review:
 
-> Read AGENTS.md and PLAN.md §11 in my portfolio repo. Do item 4 (a "How I build" section about the agentic workflow behind this site), asking me design questions with recommendations first. Run lint, typecheck, tests and build, show light and dark screenshots at desktop and 360 px, merge to main and give me the link. Update PLAN.md as items are done.
+- **"How I build" showcase (§11 item 4):** deferred for now to prioritise bugs, layout alignment, and polish first.
+- **PR 1 (`feat/infra-branding-ask-polish` — done):**
+  - Custom navy `"BM"` monogram icons (`src/app/icon.svg`, `src/app/apple-icon.tsx`, `src/app/favicon.ico`) replacing the default Next.js `"N"` favicon.
+  - Real Newsreader & Inter `.woff` fonts loaded into `src/app/opengraph-image.tsx` (instead of Linux sans fallback).
+  - `headers()` in `next.config.ts`: `Cache-Control` for `/models/:path*` (30 days), `/ort/:path*` (7 days), and `/gallery/:path*` (7 days), plus baseline security headers and CSP (`'wasm-unsafe-eval'` and `worker-src 'self' blob:` for on-device Ask; preview `vercel.live` rules gated on `VERCEL_ENV === "preview"`).
+  - 320 px nav overflow fixed + subtle manual light/dark theme toggle in the header (`ThemeToggle.tsx`, defaulting to OS preference, pre-paint `<head>` script so there is no flash; gallery remains light).
+  - Schema.org `Person` JSON-LD on `/` (`src/lib/jsonld.ts`) and Vercel Web Analytics (`@vercel/analytics/next`, £0 Hobby tier: 50k events/month, pauses at cap).
+  - Ask UX & evals: removed 23 MB model preload on chip hover / empty focus; updated placeholder & suggestion chips to match current React Native + AI-agent CV positioning; fixed the 2 remaining top-3 misses (`97%` hit@1, `100%` hit@3, CI gates raised to `90%` / `94%`).
+  - Deduplicated `npm run ask` in GitHub Actions CI (`build:next`) and cached `.cache/models`.
+- **PR 2 (next):**
+  - Move Experience above Projects on `/` and in the top nav so the regular site matches the gallery order.
+  - Display the existing WebP screenshots on `/projects/[slug]` case studies, add per-project OG cards, and add compact preview thumbnails to home project cards.
+  - Update Bin Day's card `result` in `src/content/projects.ts` with the exact council/user count from the owner.
+- **PR 3 (after PR 2):**
+  - Gallery battery & GPU memory fixes in `Decor.tsx` / `Scene.tsx` (only animate/throttle walkers in the active room, share/dispose canvas textures, clean up unused cross-room walk code).
+  - Set `inert` on the root header/footer while `/gallery` is open for keyboard/screen-reader accessibility.
+  - Add URL deep-linking (`/gallery?exhibit=<slug>`) and "View in 3D gallery" links from case studies.
+  - Add Playwright responsive/overflow checks (320/360 px) and a Lighthouse CI gate in GitHub Actions.
+
+### Hand-off prompt for the next step
+
+PR 1 is open; next is PR 2 once the owner shares the exact Bin Day council/user figure (and PR 3 after PR 2).
+

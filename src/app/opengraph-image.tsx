@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { profile } from "@/content/profile";
+import { ogFonts } from "@/lib/og-fonts";
 
 export const alt = `${profile.name}, ${profile.role}`;
 export const size = { width: 1200, height: 630 };
@@ -15,22 +16,41 @@ export default function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "80px",
+          padding: "76px 80px",
           background: "#ffffff",
           color: "#0d1b3e",
-          fontFamily: "Georgia, serif",
+          fontFamily: "Inter",
         }}
       >
-        <div style={{ display: "flex", fontSize: 28, color: "#1a3470", letterSpacing: 4 }}>
+        <div style={{ display: "flex", fontFamily: "Inter", fontSize: 26, color: "#1a3470", letterSpacing: 3.5 }}>
           {profile.role.toUpperCase()}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ fontSize: 96 }}>{profile.name}</div>
-          <div style={{ fontSize: 40, color: "#4b5a78", maxWidth: 950 }}>{profile.headline}</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ fontFamily: "Newsreader", fontWeight: 500, fontSize: 92, lineHeight: 1.05, letterSpacing: -1 }}>
+            {profile.name}
+          </div>
+          <div
+            style={{
+              fontFamily: "Newsreader",
+              fontWeight: 500,
+              fontSize: 36,
+              lineHeight: 1.35,
+              color: "#4b5a78",
+              maxWidth: 980,
+            }}
+          >
+            {profile.headline}
+          </div>
         </div>
-        <div style={{ display: "flex", fontSize: 28, color: "#4b5a78" }}>bilalminhas.com</div>
+        <div style={{ display: "flex", fontFamily: "Inter", fontSize: 26, color: "#4b5a78" }}>www.bilalminhas.com</div>
       </div>
     ),
-    size,
+    {
+      ...size,
+      fonts: [
+        { name: "Newsreader", data: ogFonts.newsreader, style: "normal", weight: 500 },
+        { name: "Inter", data: ogFonts.inter, style: "normal", weight: 400 },
+      ],
+    },
   );
 }

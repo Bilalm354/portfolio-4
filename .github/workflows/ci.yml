@@ -11,9 +11,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: .cache/models
+          key: ${{ runner.os }}-ask-model-${{ hashFiles('src/lib/ask/model.ts') }}
       - run: npm ci
       - run: npm run lint
       - run: npm run ask
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - run: npm run build:next
+        env:
+          NEXT_TELEMETRY_DISABLED: 1

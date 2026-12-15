@@ -6,7 +6,7 @@ export const skills: SkillGroup[] = [
     items: ["TypeScript", "React", "React Native", "Expo / EAS", "Next.js", "Redux", "Tailwind CSS", "three.js", "Accessibility (WCAG)"],
   },
   {
-    name: "Backend & cloud",
+    name: "Backend, cloud & databases",
     items: ["Node.js", "Express", "REST", "GraphQL", "AWS (CDK, EventBridge, Lambda, SQS, S3)", "Serverless", "PostgreSQL", "C#"],
   },
   {

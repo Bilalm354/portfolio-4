@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { experience } from "@/content/experience";
 import { profile } from "@/content/profile";
 import { getProject, projects } from "@/content/projects";
+import { buildPersonJsonLd } from "@/lib/jsonld";
 
 describe("content", () => {
   it("has unique, URL-safe project slugs", () => {
@@ -43,5 +44,16 @@ describe("content", () => {
   it("never shows a phone number", () => {
     const everything = JSON.stringify({ profile, projects, experience });
     expect(everything).not.toMatch(/\+?44\s?7\d{3}|07\d{3}\s?\d{6}/);
+  });
+
+  it("builds valid Person JSON-LD without phone numbers", () => {
+    const jsonLd = buildPersonJsonLd();
+    expect(jsonLd["@context"]).toBe("https://schema.org");
+    expect(jsonLd["@type"]).toBe("Person");
+    expect(jsonLd.name).toBe(profile.name);
+    expect(jsonLd.url).toBe(profile.siteUrl);
+    expect(jsonLd.sameAs).toEqual([profile.github, profile.linkedin]);
+    expect(jsonLd.knowsAbout.length).toBeGreaterThan(0);
+    expect(JSON.stringify(jsonLd)).not.toMatch(/\+?44\s?7\d{3}|07\d{3}\s?\d{6}/);
   });
 });
