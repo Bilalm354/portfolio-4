@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProject, projects } from "@/content/projects";
+import { getProject, projectImage, projects } from "@/content/projects";
 import styles from "./project.module.css";
 
 export function generateStaticParams() {
@@ -50,6 +51,19 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           )}
         </div>
       </header>
+
+      <figure className={styles.preview}>
+        <Image
+          src={projectImage(project.slug)}
+          alt={`${project.name} screenshot`}
+          width={1280}
+          height={800}
+          sizes="(max-width: 48rem) 100vw, 672px"
+          preload
+          fetchPriority="high"
+          className={styles.previewImg}
+        />
+      </figure>
 
       <p className={styles.summary}>{project.summary}</p>
 

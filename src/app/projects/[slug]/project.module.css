@@ -26,6 +26,23 @@
   margin-bottom: 0.5rem;
 }
 
+.preview {
+  margin: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.previewImg {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+}
+
 .summary {
   font-size: 1.15rem;
 }

@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { experience } from "@/content/experience";
 import { profile } from "@/content/profile";
-import { getProject, projects } from "@/content/projects";
+import { getProject, projectImage, projects } from "@/content/projects";
 import { buildPersonJsonLd } from "@/lib/jsonld";
 
 describe("content", () => {
@@ -16,6 +18,13 @@ describe("content", () => {
       expect(project.live?.href, project.slug).toMatch(/^https:\/\//);
       expect(project.stack.length, project.slug).toBeGreaterThan(0);
       expect(project.highlights.length, project.slug).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives every published project a screenshot on disk", () => {
+    for (const project of projects) {
+      const file = path.join(process.cwd(), "public", projectImage(project.slug));
+      expect(existsSync(file), file).toBe(true);
     }
   });
 

@@ -52,10 +52,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="nav-right">
               <ul className="nav-links">
                 <li>
-                  <Link href="/#projects">Projects</Link>
+                  <Link href="/#experience">Experience</Link>
                 </li>
                 <li>
-                  <Link href="/#experience">Experience</Link>
+                  <Link href="/#projects">Projects</Link>
                 </li>
                 <li>
                   <Link href="/#contact">Contact</Link>
