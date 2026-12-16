@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { type PointerEvent as ReactPointerEvent, use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import Ask from "@/components/Ask";
@@ -9,6 +10,8 @@ import {
   buildGallery,
   type Exhibit,
   exhibitIndexForDoc,
+  exhibitIndexForQuery,
+  exhibitQueryFor,
   placeIn,
   stopsIn,
   type Tab,
@@ -32,9 +35,25 @@ const FADE_MS = 170;
 export default function Gallery() {
   use(browser("The gallery checks WebGL, motion settings and the device before it opens."));
 
+  const searchParams = useSearchParams();
+  const initialIndex = exhibitIndexForQuery(exhibits, searchParams.get("exhibit"));
   const [device] = useState(readDevice);
   const support = assessSupport(device);
   const [tryAnyway, setTryAnyway] = useState(() => sessionStorage.getItem(TRY_ANYWAY) === "1");
+
+  useEffect(() => {
+    const background = [...document.querySelectorAll<HTMLElement>(".skip-link, .site-header, .site-footer")];
+    for (const el of background) {
+      el.inert = true;
+      el.setAttribute("aria-hidden", "true");
+    }
+    return () => {
+      for (const el of background) {
+        el.inert = false;
+        el.removeAttribute("aria-hidden");
+      }
+    };
+  }, []);
 
   if (support.level === "none" || (support.level === "limited" && !tryAnyway)) {
     return (
@@ -72,16 +91,16 @@ export default function Gallery() {
     );
   }
 
-  return <Tour reducedMotion={device.reducedMotion} />;
+  return <Tour reducedMotion={device.reducedMotion} initialIndex={initialIndex} />;
 }
 
-function Tour({ reducedMotion }: { reducedMotion: boolean }) {
-  const [index, setIndex] = useState(0);
+function Tour({ reducedMotion, initialIndex }: { reducedMotion: boolean; initialIndex: number }) {
+  const [index, setIndex] = useState(initialIndex);
   const [askOpen, setAskOpen] = useState(false);
   const [more, setMore] = useState(false);
   const [hoverLabel, setHoverLabel] = useState<string | null>(null);
   // What the camera shows. It trails `index` while the screen fades out for a jump.
-  const [view, setView] = useState({ index: 0, instant: true });
+  const [view, setView] = useState({ index: initialIndex, instant: true });
   const [veiled, setVeiled] = useState(false);
   // Interacting with the exhibit you are at: stepping closer, and its object's little show.
   const [closerAt, setCloserAt] = useState<number | null>(null);
@@ -89,6 +108,16 @@ function Tour({ reducedMotion }: { reducedMotion: boolean }) {
   const exhibit = exhibits[index];
   const last = exhibits.length - 1;
   const place = placeIn(exhibits, index);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const query = exhibitQueryFor(exhibits[index]);
+    if (query) url.searchParams.set("exhibit", query);
+    else url.searchParams.delete("exhibit");
+    const target = `${url.pathname}${url.search}${url.hash}`;
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (target !== current) window.history.replaceState(window.history.state, "", target);
+  }, [index]);
 
   const go = useCallback(
     (next: number) => {

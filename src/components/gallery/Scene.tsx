@@ -4,7 +4,7 @@ import { ContactShadows, RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { createContext, type ReactNode, Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import {
-  CatmullRomCurve3,
+  type CanvasTexture,
   type Group,
   type Mesh,
   type MeshStandardMaterial,
@@ -18,14 +18,12 @@ import {
   FRAME_Y,
   type Room,
   type RoomId,
-  roomAt,
   type Vec3,
   WALL_HEIGHT,
-  walkPath,
 } from "@/lib/gallery/exhibits";
 import { stepCloser, wrapAngle } from "@/lib/gallery/look";
 import { Decor, Skylights } from "./Decor";
-import { ANISOTROPY, COLORS, floorTexture, numberWallTexture, signTexture, textTexture } from "./textures";
+import { ANISOTROPY, COLORS, floorTexture, numberWallTexture, signTexture, skyTexture, textTexture } from "./textures";
 
 interface SceneProps {
   rooms: Room[];
@@ -76,11 +74,13 @@ export default function Scene({
   inset,
 }: SceneProps) {
   const lobby = rooms.find((r) => r.id === "lobby")!;
+  const skylight = useMemo(() => skyTexture("skylight"), []);
+  useEffect(() => () => skylight.dispose(), [skylight]);
   return (
     <Canvas
       frameloop="demand"
       dpr={[1, 2.5]}
-      camera={{ fov: 50, near: 0.1, far: 80, position: exhibits[0].camera.position }}
+      camera={{ fov: 50, near: 0.1, far: 80, position: exhibits[index].camera.position }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       aria-hidden
     >
@@ -91,7 +91,12 @@ export default function Scene({
       <directionalLight position={[3, 8, 4]} intensity={0.9} />
       <ambientLight intensity={0.55} />
       {rooms.map((room) => (
-        <RoomShell key={room.id} room={room} doors={room.id === "lobby" ? rooms.flatMap((r) => r.doorX ?? []) : []} />
+        <RoomShell
+          key={room.id}
+          room={room}
+          skylight={skylight}
+          doors={room.id === "lobby" ? rooms.flatMap((r) => r.doorX ?? []) : []}
+        />
       ))}
       <Suspense fallback={null}>
         <Signs rooms={rooms} lobby={lobby} title={exhibits[0]} />
@@ -149,7 +154,7 @@ export default function Scene({
       </Suspense>
       <Doorways rooms={rooms} here={exhibits[index].room} onRoom={onRoom} />
       <Suspense fallback={null}>
-        <Decor rooms={rooms} animate={!reducedMotion} />
+        <Decor rooms={rooms} activeRoom={exhibits[index].room} animate={!reducedMotion} />
       </Suspense>
       <CameraRig
         rooms={rooms}
@@ -284,7 +289,7 @@ function Wall({ axis, at, from, to, gaps = [], facing }: {
   );
 }
 
-function RoomShell({ room, doors }: { room: Room; doors: number[] }) {
+function RoomShell({ room, skylight, doors }: { room: Room; skylight: CanvasTexture; doors: number[] }) {
   const [x0, x1] = room.x;
   const [z0, z1] = room.z;
   const width = x1 - x0;
@@ -296,6 +301,7 @@ function RoomShell({ room, doors }: { room: Room; doors: number[] }) {
     texture.repeat.set(width / 4, depth / 4);
     return texture;
   }, [width, depth]);
+  useEffect(() => () => floor.dispose(), [floor]);
   // The back walls of the side rooms and the lobby share the line z = 0, each with its doorway.
   const backGaps = room.id === "lobby" ? doors : room.doorX !== undefined ? [room.doorX] : [];
 
@@ -323,7 +329,7 @@ function RoomShell({ room, doors }: { room: Room; doors: number[] }) {
         </>
       )}
       {room.doorX !== undefined && <DoorFrame x={room.doorX} />}
-      <Skylights room={room} />
+      <Skylights room={room} sky={skylight} />
     </group>
   );
 }
@@ -366,6 +372,16 @@ function Signs({ rooms, lobby, title }: { rooms: Room[]; lobby: Room; title: Exh
         .filter((r) => r.doorX !== undefined)
         .map((room) => ({ room, over: signTexture(room.name), far: signTexture(room.name, "Room") })),
     [rooms],
+  );
+  useEffect(() => () => name.dispose(), [name]);
+  useEffect(
+    () => () => {
+      for (const s of signs) {
+        s.over.dispose();
+        s.far.dispose();
+      }
+    },
+    [signs],
   );
   const centre = (lobby.x[0] + lobby.x[1]) / 2;
   return (
@@ -547,6 +563,7 @@ function WorkExhibit({
   onClick,
 }: { exhibit: Exhibit; animate: boolean; poke: number; label: string; onClick: Select }) {
   const wall = useMemo(() => numberWallTexture(exhibit.figures ?? [], exhibit.tags), [exhibit]);
+  useEffect(() => () => wall.dispose(), [wall]);
   const Symbol = { phone: Phone, queue: Queue, kitchen: Kitchen }[exhibit.symbol ?? "queue"];
   const [hovered, hover] = useHover(label);
   return (
@@ -587,6 +604,7 @@ function Kiosk({ exhibit, label, onClick }: { exhibit: Exhibit; label: string; o
       ),
     [exhibit],
   );
+  useEffect(() => () => screen.dispose(), [screen]);
   return (
     <group position={exhibit.position} onClick={onClick} {...hover}>
       <mesh position={[0, 1.05, -0.1]}>
@@ -610,22 +628,15 @@ interface Heading {
   pitch: number;
 }
 
-/** A walk from one stop to the next, along a smooth curve through any doorways on the way. */
+/** A slide between two stops inside the same room. */
 interface Walk {
-  curve: CatmullRomCurve3;
-  length: number;
-  /** Through a doorway: look where you are going on the way. */
-  bends: boolean;
+  startPos: Vector3;
+  endPos: Vector3;
   from: Heading;
   to: Heading;
-  /** The last direction of travel, kept for the very end of the walk where it gets unreliable. */
-  ahead: Heading;
   t: number;
   duration: number;
 }
-
-/** On a walk through a doorway, the camera looks at the path this far ahead, in metres. */
-const LOOK_AHEAD = 4;
 
 const headingTo = (from: Vector3, to: Vector3): Heading => {
   const d = to.clone().sub(from);
@@ -638,15 +649,9 @@ const mixHeading = (a: Heading, b: Heading, w: number): Heading => ({
   pitch: a.pitch + (b.pitch - a.pitch) * w,
 });
 
-const smoothstep = (from: number, to: number, x: number) => {
-  const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
-  return t * t * (3 - 2 * t);
-};
-
 /**
- * Moves the camera to the current stop: a smooth walk along a wall, across the room or through
- * the doorways, or an instant jump while the gallery is faded out. Pulls back on narrow screens
- * so the exhibit fits.
+ * Moves the camera to the current stop: a smooth slide inside the same room, or an instant jump
+ * while the gallery is faded out. Pulls back on narrow screens so the exhibit fits.
  */
 function CameraRig({
   rooms,
@@ -703,54 +708,35 @@ function CameraRig({
       invalidate();
       return;
     }
-    const start = camera.position.toArray() as Vec3;
-    const points = walkPath(rooms, roomAt(rooms, start).id, stop.room, start, goal.position.toArray() as Vec3);
-    const curve = new CatmullRomCurve3(
-      points.map((p) => new Vector3(...p)),
-      false,
-      "centripetal",
-    );
-    const length = curve.getLength();
+    const startPos = camera.position.clone();
+    const endPos = goal.position.clone();
+    const length = startPos.distanceTo(endPos);
     const from = headingTo(camera.position, look.current);
     const to = headingTo(goal.position, goal.target);
-    const bends = points.length > 2;
     const turn = Math.abs(wrapAngle(to.yaw - from.yaw));
     // Quick but calm: a short slide along a wall, a little longer to turn across the room.
-    const duration = bends
-      ? Math.min(2, Math.max(1, 0.7 + length * 0.06))
-      : Math.min(1.3, Math.max(0.55, 0.45 + length * 0.07, 0.5 + turn * 0.25));
-    glide.current = { curve, length, bends, from, to, ahead: from, t: 0, duration };
+    const duration = Math.min(1.3, Math.max(0.55, 0.45 + length * 0.07, 0.5 + turn * 0.25));
+    glide.current = { startPos, endPos, from, to, t: 0, duration };
     invalidate();
-  }, [goal, reducedMotion, instant, camera, invalidate, rooms, stop.room]);
+  }, [goal, reducedMotion, instant, camera, invalidate]);
 
   useFrame((_, delta) => {
     const step = Math.min(delta, 0.05);
     const current = glide.current;
     if (!current || !look.current) return;
-    {
-      current.t = Math.min(1, current.t + step / current.duration);
-      const u = easeInOutSine(current.t);
-      current.curve.getPointAt(u, camera.position);
-      let heading: Heading;
-      if (current.bends) {
-        // Turn from the exhibit to the way ahead, walk, then turn to the next exhibit.
-        const ahead = current.curve.getPointAt(Math.min(1, u + LOOK_AHEAD / current.length));
-        ahead.y = camera.position.y;
-        if (ahead.distanceTo(camera.position) > 0.5) current.ahead = headingTo(camera.position, ahead);
-        heading = mixHeading(mixHeading(current.from, current.ahead, smoothstep(0, 0.3, u)), current.to, smoothstep(0.6, 1, u));
-      } else {
-        heading = mixHeading(current.from, current.to, u);
-      }
-      look.current.set(
-        camera.position.x + Math.sin(heading.yaw) * Math.cos(heading.pitch) * 4,
-        camera.position.y + Math.sin(heading.pitch) * 4,
-        camera.position.z + Math.cos(heading.yaw) * Math.cos(heading.pitch) * 4,
-      );
-      if (current.t >= 1) {
-        camera.position.copy(goal.position);
-        look.current.copy(goal.target);
-        glide.current = null;
-      }
+    current.t = Math.min(1, current.t + step / current.duration);
+    const u = easeInOutSine(current.t);
+    camera.position.lerpVectors(current.startPos, current.endPos, u);
+    const heading = mixHeading(current.from, current.to, u);
+    look.current.set(
+      camera.position.x + Math.sin(heading.yaw) * Math.cos(heading.pitch) * 4,
+      camera.position.y + Math.sin(heading.pitch) * 4,
+      camera.position.z + Math.cos(heading.yaw) * Math.cos(heading.pitch) * 4,
+    );
+    if (current.t >= 1) {
+      camera.position.copy(current.endPos);
+      look.current.copy(goal.target);
+      glide.current = null;
     }
     camera.lookAt(look.current);
     if (glide.current) invalidate();

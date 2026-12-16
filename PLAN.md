@@ -220,16 +220,16 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
    - **"Play it" link** to the live site on each project exhibit.
 6. **Checks**
    - The owner tries the gallery on real phones (iOS Safari, a mid-range Android).
-   - Lighthouse on `/` and `/gallery`, then a Lighthouse gate in CI (queued in PR 3).
+   - ~~Lighthouse on `/` and `/gallery`, then a Lighthouse gate in CI.~~ **Done in PR 3** (`.lighthouserc.json` + `.github/workflows/ci.yml`, plus Playwright UI/responsive/deep-link checks via `npm run test:ui`).
    - ~~Fix the 7 px nav overflow at 320 px.~~ **Done in PR 1** (with manual theme toggle included).
 
 7. **Gallery interactions** (done 14 December 2026; drag-to-look was later removed, see 9): click the current exhibit to step closer (work objects spin or rush; kiosk opens Ask), doorways are clickable. *Open:* the owner tries it on a real phone; maybe keyboard look-around (e.g. Q/E).
 
-8. **Walks between stops** (done 14 December 2026): Next/Previous now walk the camera (along walls, across rooms, through doorways) instead of fading, so the visitor sees how they moved. Fades only for very long jumps and reduced motion. *Open:* the owner checks it feels calm on a real phone; tune `duration` in `CameraRig` if it feels slow or fast.
+8. **Walks between stops** (done 14 December 2026): Next/Previous now walk the camera inside a room and fade-cut across rooms (cross-room walk path helper removed in PR 3). *Open:* the owner checks it feels calm on a real phone; tune `duration` in `CameraRig` if it feels slow or fast.
 
-9. **Bigger, livelier rooms** (done 14 December 2026): the owner didn't like drag-to-look, so it was removed (swipe is back on phones). Rooms are larger (13 m wide, 6 m walls, 15 m lobby, 3.2 m doorways) and have skylights, windows with a drawn sky and hills, low-poly plants, and four slow walking figures (still with reduced motion). *Open:* the owner tries it on a phone; the walking figures render every frame, so check battery and smoothness on a mid-range Android.
+9. **Bigger, livelier rooms** (done 14 December 2026): the owner didn't like drag-to-look, so it was removed (swipe is back on phones). Rooms are larger (13 m wide, 6 m walls, 15 m lobby, 3.2 m doorways) and have skylights, windows with a drawn sky and hills, low-poly plants, and four slow walking figures (still with reduced motion; throttled to active room only in PR 3).
 
-## 12. Review & stacked PR roadmap (15 December 2026)
+## 12. Review & stacked PR roadmap (15–16 December 2026)
 
 Decided with the owner after a full codebase review:
 
@@ -242,18 +242,18 @@ Decided with the owner after a full codebase review:
   - Schema.org `Person` JSON-LD on `/` (`src/lib/jsonld.ts`) and Vercel Web Analytics (`@vercel/analytics/next`, £0 Hobby tier: 50k events/month, pauses at cap).
   - Ask UX & evals: removed 23 MB model preload on chip hover / empty focus; updated placeholder & suggestion chips to match current React Native + AI-agent CV positioning; fixed the 2 remaining top-3 misses (`97%` hit@1, `100%` hit@3, CI gates raised to `90%` / `94%`).
   - Deduplicated `npm run ask` in GitHub Actions CI (`build:next`) and cached `.cache/models`.
-- **PR 2 (`feat/home-order-and-project-visuals` — done):**
+- **PR 2 (`feat/home-order-and-project-visuals` — merged as `4ab2214`, live):**
   - Moved Experience above Projects on `/` and in the top nav (`Experience · Projects · Contact · Gallery`) to match the 3D gallery order.
   - Added 16:10 screenshot thumbnails to home project cards and framed hero screenshots (`preload` + `fetchPriority="high"`) to `/projects/[slug]` case-study pages.
   - Added static per-project OpenGraph PNG cards (`src/app/projects/[slug]/opengraph-image.tsx`) using module-scope `ogFonts`.
   - Updated Bin Day's card `result` in `src/content/projects.ts` to `"Live across 11 UK councils with daily schedule syncs and accuracy watchdogs"` and added a test confirming every project's screenshot exists on disk.
-- **PR 3 (next):**
-  - Gallery battery & GPU memory fixes in `Decor.tsx` / `Scene.tsx` (only animate/throttle walkers in the active room, share/dispose canvas textures, clean up unused cross-room walk code).
-  - Set `inert` on the root header/footer while `/gallery` is open for keyboard/screen-reader accessibility.
-  - Add URL deep-linking (`/gallery?exhibit=<slug>`) and "View in 3D gallery" links from case studies.
-  - Add Playwright responsive/overflow checks (320/360 px) and a Lighthouse CI gate in GitHub Actions.
+- **PR 3 (`feat/gallery-perf-a11y-and-ci` — done):**
+  - Gallery battery & GPU memory fixes in `Decor.tsx` / `Scene.tsx` (animate only active-room walkers on a shared ~25 fps timer paused when tab hidden, share sky textures across skylights/windows, StrictMode-safe `dispose()` on procedural canvas textures, and remove unused cross-room `walkPath` code).
+  - Set `inert` and `aria-hidden` on background skip-link, header, and footer while `/gallery` is open.
+  - Added URL deep-linking (`/gallery?exhibit=<slug>`) synced via `history.replaceState` and `"View in 3D gallery →"` buttons on case-study pages (`@vercel/analytics` gated on `VERCEL` env var so local/CI checks have zero 404 console errors).
+  - Added Playwright responsive/overflow/deep-link/a11y checks (`npm run test:ui`) and a Lighthouse CI gate (`npm run lighthouse`) in GitHub Actions CI.
 
 ### Hand-off prompt for the next step
 
-PR 2 is open; next is PR 3 (gallery battery/GPU fixes, `inert` overlay a11y, URL deep-linking, and Playwright/Lighthouse CI gates).
+All three stacked PRs are complete. Next up whenever wanted: mobile testing on real iOS Safari / Android hardware, or revisiting the deferred "How I build" showcase (§11 item 4).
 

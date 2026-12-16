@@ -5,17 +5,15 @@ import { buildDocs } from "@/lib/ask/docs";
 import {
   buildGallery,
   exhibitIndexForDoc,
+  exhibitIndexForQuery,
+  exhibitQueryFor,
   groupRoles,
   type Room,
   roomAt,
-  pathLength,
   placeIn,
   stopsIn,
   TABS,
   transitionBetween,
-  turnBetween,
-  walkBetween,
-  walkPath,
   type Vec3,
   wallSlot,
   yearsOf,
@@ -74,7 +72,6 @@ describe("gallery exhibits", () => {
     }
     const [intro, ai] = [exhibits[0], exhibits.at(-1)!];
     expect(transitionBetween(intro, ai)).toBe("walk");
-    expect(turnBetween(intro, intro)).toBe(0);
   });
 
   it("puts every stop under exactly one tab, in tour order", () => {
@@ -85,28 +82,23 @@ describe("gallery exhibits", () => {
     expect(placeIn(exhibits, exhibits.length - 1).tab).toBe("ask");
   });
 
-  it("walks through doorways, never through walls", () => {
-    const doors = rooms.flatMap((r) => r.doorX ?? []);
-    for (const from of exhibits) {
-      for (const to of exhibits) {
-        const path = walkBetween(rooms, from, to);
-        // Every step that crosses the lobby's back wall (z = 0) does so in a doorway.
-        path.slice(1).forEach((p, i) => {
-          const q = path[i];
-          if (Math.sign(p[2]) === Math.sign(q[2]) || p[2] === 0 || q[2] === 0) return;
-          const x = q[0] + ((p[0] - q[0]) * q[2]) / (q[2] - p[2]);
-          expect(doors.some((d) => Math.abs(d - x) < 1), `${from.id} → ${to.id}`).toBe(true);
-        });
-        // And a walk inside one room is a straight line.
-        if (from.room === to.room) expect(path).toHaveLength(2);
-      }
-    }
-  });
-
-  it("drops a doorway the walk is already standing in", () => {
-    const path = walkPath(rooms, "projects", "lobby", [6.5, 1.6, -1.6], [0, 1.6, 6]);
-    expect(path).toHaveLength(3);
-    expect(pathLength([[0, 0, 0], [3, 0, 4]])).toBe(5);
+  it("resolves URL ?exhibit queries and falls back to the lobby", () => {
+    exhibits.forEach((e, i) => {
+      expect(exhibitIndexForQuery(exhibits, exhibitQueryFor(e)), e.id).toBe(i);
+      expect(exhibitIndexForQuery(exhibits, e.id), e.id).toBe(i);
+    });
+    expect(exhibitIndexForQuery(exhibits, "bin-day")).toBe(exhibits.findIndex((e) => e.id === "project-bin-day"));
+    expect(exhibitIndexForQuery(exhibits, "kart-racer-3")).toBe(
+      exhibits.findIndex((e) => e.id === "project-kart-racer-3"),
+    );
+    expect(exhibitIndexForQuery(exhibits, "work-0")).toBe(stopsIn(exhibits, "work")[0]);
+    expect(exhibitIndexForQuery(exhibits, "work")).toBe(stopsIn(exhibits, "work")[0]);
+    expect(exhibitIndexForQuery(exhibits, "projects")).toBe(stopsIn(exhibits, "projects")[0]);
+    expect(exhibitIndexForQuery(exhibits, "ask")).toBe(stopsIn(exhibits, "ask")[0]);
+    expect(exhibitIndexForQuery(exhibits, "ai")).toBe(stopsIn(exhibits, "ask")[0]);
+    expect(exhibitIndexForQuery(exhibits, null)).toBe(0);
+    expect(exhibitIndexForQuery(exhibits, "")).toBe(0);
+    expect(exhibitIndexForQuery(exhibits, "unknown-slug")).toBe(0);
   });
 
   it("gives every project a case study and a link to try it", () => {
@@ -178,20 +170,27 @@ describe("room decor", () => {
     const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
   };
-  // Every walk the camera can take, as straight pieces on the floor plan.
+  // Every slide the camera can take inside a room, as straight pieces on the floor plan.
   const walks = exhibits.flatMap((from) =>
-    exhibits.flatMap((to) => {
-      const path = walkBetween(rooms, from, to).map(([x, , z]) => [x, z] as [number, number]);
-      return path.slice(1).map((p, i) => [path[i], p] as const);
-    }),
+    exhibits
+      .filter((to) => to !== from && to.room === from.room)
+      .map((to) => {
+        const [fx, , fz] = from.camera.position;
+        const [tx, , tz] = to.camera.position;
+        return [
+          [fx, fz] as [number, number],
+          [tx, tz] as [number, number],
+        ] as const;
+      }),
   );
   const stops = exhibits.map(({ camera: { position: [x, , z] } }) => [x, z] as [number, number]);
 
-  it("keeps people clear of the camera and the exhibits", () => {
+  it("keeps people in their room and clear of the camera and the exhibits", () => {
     for (const walker of decor.walkers) {
       for (let t = 0; t < 120; t += 0.5) {
         const { x, z } = walkerAt(walker, t);
         const room = roomAt(rooms, [x, 0, z]);
+        expect(room.id).toBe(walker.room);
         expect(inside(room, [x, 0, z])).toBe(true);
         for (const [a, b] of walks) expect(distToSegment([x, z], a, b)).toBeGreaterThan(1.2);
         for (const e of exhibits.filter((e) => e.kind !== "intro")) {

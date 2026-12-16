@@ -1,18 +1,17 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import type { Group } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import type { CanvasTexture, Group } from "three";
 import { buildDecor, type Plant as PlantSpot, skylightsFor, type Walker, walkerAt, type Window } from "@/lib/gallery/decor";
-import { type Room, WALL_HEIGHT } from "@/lib/gallery/exhibits";
+import { type Room, type RoomId, WALL_HEIGHT } from "@/lib/gallery/exhibits";
 import { COLORS, skyTexture } from "./textures";
 
 const FRAME = "#e2e6ee";
 const LEAF = ["#6f9a7a", "#5c8a69", "#7fa889"];
 
 /** Openings in the ceiling with a soft sky above. */
-export function Skylights({ room }: { room: Room }) {
-  const sky = useMemo(() => skyTexture("skylight"), []);
+export function Skylights({ room, sky }: { room: Room; sky: CanvasTexture }) {
   return (
     <group>
       {skylightsFor(room).map(({ x, z, width, depth }) => (
@@ -40,8 +39,7 @@ export function Skylights({ room }: { room: Room }) {
   );
 }
 
-function WindowPane({ window: w }: { window: Window }) {
-  const sky = useMemo(() => skyTexture("window"), []);
+function WindowPane({ window: w, sky }: { window: Window; sky: CanvasTexture }) {
   const bar = (key: string, x: number, y: number, width: number, height: number) => (
     <mesh key={key} position={[x, y, 0.04]}>
       <boxGeometry args={[width, height, 0.08]} />
@@ -99,34 +97,44 @@ function Plant({ plant, seed }: { plant: PlantSpot; seed: number }) {
   );
 }
 
-/** A simple, faceless figure strolling slowly about. Stands still when motion is reduced. */
-function Person({ walker, animate }: { walker: Walker; animate: boolean }) {
+/** A simple, faceless figure strolling slowly about. Stands still when motion is reduced or in another room. */
+function Person({ walker, active, animate }: { walker: Walker; active: boolean; animate: boolean }) {
   const group = useRef<Group>(null);
   const body = useRef<Group>(null);
   const legs = useRef<(Group | null)[]>([]);
-  const invalidate = useThree((state) => state.invalidate);
   const turned = useRef<number | null>(null);
+  const initial = useMemo(() => walkerAt(walker, 0), [walker]);
+
+  useEffect(() => {
+    if (animate || !group.current || !body.current) return;
+    group.current.position.set(initial.x, 0, initial.z);
+    group.current.rotation.y = initial.heading;
+    turned.current = initial.heading;
+    body.current.position.y = 0;
+    legs.current.forEach((leg) => {
+      if (leg) leg.rotation.x = 0;
+    });
+  }, [animate, initial]);
 
   useFrame((state, delta) => {
-    if (!group.current || !body.current) return;
-    const t = animate ? state.clock.elapsedTime : 0;
+    if (!active || !group.current || !body.current) return;
+    const t = state.clock.elapsedTime;
     const { x, z, heading, moving } = walkerAt(walker, t);
     group.current.position.set(x, 0, z);
     // Turn round gently at each end rather than snapping.
     const current = turned.current ?? heading;
     const diff = Math.atan2(Math.sin(heading - current), Math.cos(heading - current));
-    turned.current = current + diff * Math.min(1, delta * 3);
+    turned.current = current + diff * Math.min(1, Math.min(delta, 0.1) * 3);
     group.current.rotation.y = turned.current;
     const stride = moving ? Math.sin(t * 5.5) : 0;
     body.current.position.y = moving ? Math.abs(stride) * 0.03 : 0;
     legs.current.forEach((leg, i) => {
       if (leg) leg.rotation.x = stride * 0.35 * (i === 0 ? 1 : -1);
     });
-    if (animate) invalidate();
   });
 
   return (
-    <group ref={group}>
+    <group ref={group} position={[initial.x, 0, initial.z]} rotation-y={initial.heading}>
       <group ref={body}>
         <mesh position={[0, 1.2, 0]}>
           <capsuleGeometry args={[0.19, 0.55, 12, 32]} />
@@ -151,18 +159,49 @@ function Person({ walker, animate }: { walker: Walker; animate: boolean }) {
 }
 
 /** Windows, plants and people, laid out by `buildDecor`. Skylights are part of each room. */
-export function Decor({ rooms, animate }: { rooms: Room[]; animate: boolean }) {
+export function Decor({ rooms, activeRoom, animate }: { rooms: Room[]; activeRoom: RoomId; animate: boolean }) {
   const decor = useMemo(() => buildDecor(rooms), [rooms]);
+  const windowSky = useMemo(() => skyTexture("window"), []);
+  const invalidate = useThree((state) => state.invalidate);
+  const hasActiveWalker = animate && decor.walkers.some((w) => w.room === activeRoom);
+
+  useEffect(() => () => windowSky.dispose(), [windowSky]);
+
+  useEffect(() => {
+    invalidate();
+  }, [animate, activeRoom, invalidate]);
+
+  useEffect(() => {
+    if (!hasActiveWalker) return;
+    invalidate();
+    const id = window.setInterval(() => {
+      if (!document.hidden) invalidate();
+    }, 40);
+    const onVisibility = () => {
+      if (!document.hidden) invalidate();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [hasActiveWalker, invalidate]);
+
   return (
     <group>
       {decor.windows.map((w) => (
-        <WindowPane key={w.position.join()} window={w} />
+        <WindowPane key={w.position.join()} window={w} sky={windowSky} />
       ))}
       {decor.plants.map((plant, i) => (
         <Plant key={`${plant.x}${plant.z}`} plant={plant} seed={i} />
       ))}
       {decor.walkers.map((walker) => (
-        <Person key={walker.from.join()} walker={walker} animate={animate} />
+        <Person
+          key={walker.from.join()}
+          walker={walker}
+          active={animate && walker.room === activeRoom}
+          animate={animate}
+        />
       ))}
     </group>
   );

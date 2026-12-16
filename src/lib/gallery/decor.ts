@@ -1,4 +1,4 @@
-import { DOOR, type Room, type Vec3 } from "./exhibits";
+import { DOOR, type Room, type RoomId, type Vec3 } from "./exhibits";
 
 /**
  * Everything in the rooms that is not an exhibit: skylights, windows, plants and a few people
@@ -30,6 +30,7 @@ export interface Plant {
 
 /** Someone strolling between two points and back, pausing at each end. */
 export interface Walker {
+  room: RoomId;
   from: [number, number];
   to: [number, number];
   /** Body colour: soft, quiet tones. */
@@ -101,10 +102,11 @@ export function buildDecor(rooms: Room[]): Decor {
 
   const walkers: Walker[] = [
     // Two people looking round the edges of the lobby, clear of the way to the doors.
-    { from: [lx0 + 2, 4], to: [lx0 + 2, lz1 - 3], color: PEOPLE[0], phase: 0 },
-    { from: [lx1 - 2, lz1 - 3], to: [lx1 - 4, 4.5], color: PEOPLE[1], phase: 5 },
+    { room: "lobby", from: [lx0 + 2, 4], to: [lx0 + 2, lz1 - 3], color: PEOPLE[0], phase: 0 },
+    { room: "lobby", from: [lx1 - 2, lz1 - 3], to: [lx1 - 4, 4.5], color: PEOPLE[1], phase: 5 },
     // One across the far end of each room, behind the exhibits.
     ...sideRooms.map((room, i) => ({
+      room: room.id,
       from: [room.x[0] + 2.6, room.z[0] + 1.6] as [number, number],
       to: [room.x[1] - 2.6, room.z[0] + 1.6] as [number, number],
       color: PEOPLE[2 + (i % 2)],

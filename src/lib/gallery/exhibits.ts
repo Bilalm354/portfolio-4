@@ -254,47 +254,6 @@ export function clampToRoom(room: Room, [x, y, z]: Vec3, margin = 0.35): Vec3 {
   return [clamp(x, room.x), y, clamp(z, room.z)];
 }
 
-/** How far inside a room, and out into the lobby, the walk passes through a doorway, in metres. */
-const DOOR_STEP = { inside: 1.6, outside: 2.6 };
-
-/** How far the camera turns between two stops, in radians, looking across the floor. */
-export function turnBetween(from: Exhibit, to: Exhibit): number {
-  const heading = ({ camera }: Exhibit) =>
-    Math.atan2(camera.target[0] - camera.position[0], camera.target[2] - camera.position[2]);
-  const d = Math.abs(heading(from) - heading(to)) % (2 * Math.PI);
-  return d > Math.PI ? 2 * Math.PI - d : d;
-}
-
-/**
- * The points a walk from `start` (in room `fromRoom`) to `end` (in `toRoom`) passes through:
- * straight across a room, or out through one doorway, across the lobby and in through another.
- * Waypoints right next to the start are dropped, so a walk that is interrupted carries on smoothly.
- */
-export function walkPath(rooms: Room[], fromRoom: RoomId, toRoom: RoomId, start: Vec3, end: Vec3): Vec3[] {
-  const room = (id: RoomId) => rooms.find((r) => r.id === id)!;
-  const through = (id: RoomId, leaving: boolean): Vec3[] => {
-    const x = room(id).doorX!;
-    const y = (start[1] + end[1]) / 2;
-    const inside: Vec3 = [x, y, -DOOR_STEP.inside];
-    const outside: Vec3 = [x, y, DOOR_STEP.outside];
-    return leaving ? [inside, outside] : [outside, inside];
-  };
-  const middle: Vec3[] = [];
-  if (fromRoom !== toRoom) {
-    if (fromRoom !== "lobby") middle.push(...through(fromRoom, true));
-    if (toRoom !== "lobby") middle.push(...through(toRoom, false));
-  }
-  const near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.8;
-  return [start, ...middle.filter((p) => !near(p, start) && !near(p, end)), end];
-}
-
-export const pathLength = (points: Vec3[]) =>
-  points.slice(1).reduce((sum, p, i) => sum + Math.hypot(...(p.map((v, k) => v - points[i][k]) as Vec3)), 0);
-
-/** Each walk between two stops: the route its camera takes. */
-export const walkBetween = (rooms: Room[], from: Exhibit, to: Exhibit) =>
-  walkPath(rooms, from.room, to.room, from.camera.position, to.camera.position);
-
 export type Transition = "walk" | "fade";
 
 /**
@@ -330,4 +289,20 @@ export function placeIn(exhibits: Exhibit[], index: number): { tab: Tab; at: num
 /** The exhibit an Ask answer comes from, if it has one. */
 export function exhibitIndexForDoc(exhibits: Exhibit[], docId: string): number {
   return exhibits.findIndex((exhibit) => exhibit.askPrefixes.some((prefix) => docId.startsWith(prefix)));
+}
+
+/** Resolves `?exhibit=<slug|id|tab>` to a stop index, falling back to the lobby intro. */
+export function exhibitIndexForQuery(exhibits: Exhibit[], query: string | null | undefined): number {
+  const key = query?.trim().toLowerCase();
+  if (!key) return 0;
+  const exact = exhibits.findIndex((e) => e.id === key || e.id === `project-${key}`);
+  if (exact >= 0) return exact;
+  const tab = TABS.find((t) => t.id === key);
+  return tab ? (stopsIn(exhibits, tab.id)[0] ?? 0) : 0;
+}
+
+/** Query value for an exhibit's URL (`?exhibit=...`), or null for the default lobby stop. */
+export function exhibitQueryFor(exhibit: Exhibit): string | null {
+  if (exhibit.kind === "intro") return null;
+  return exhibit.kind === "project" ? exhibit.id.replace(/^project-/, "") : exhibit.id;
 }
