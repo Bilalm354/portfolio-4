@@ -204,11 +204,11 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
    - Role: **"Full-Stack & Mobile Software Engineer"**, matching the CV and LinkedIn.
    - New headline about agentic development, for example "I ship reliable software fast, using agentic development with tests that keep it honest." Remove "AI Engineer" wording.
    - Update the About text and `siteUrl` (`https://www.bilalminhas.com`, the primary domain), then add or update Ask eval questions (e.g. "Does he use AI agents?").
-3. **Regular site fixes** (done 14 December 2026, except the one marked *open*)
+3. **Regular site fixes** (done 14–15 December 2026)
    - **Experience:** group roles under each company (Novuna once, with three roles). Put a hairline divider between roles in the right-hand column only; keep full-width lines for sections.
    - **Skills:** move out of About into their own small grid.
    - **Dark-mode contrast:** text already passes (muted is 8.9:1 on cards), but `--line` is 1.5:1. Brighten lines and card borders, and make chip text and date labels a little larger.
-   - **Project cards:** add one result each (users, councils, size, load time). Done with facts from the CV and project pages. *Open:* Bin Day has no user or council count yet; give one and it goes on the card (`result` in `projects.ts`).
+   - **Project cards:** add one result each (users, councils, size, load time). **Done:** Bin Day now displays "Live across 11 UK councils with daily schedule syncs and accuracy watchdogs" (from `bin-scraper` README).
    - **Footer:** add a "Feedback" mailto link.
    - **Redirect `bilal-minhas.vercel.app`** to `www.bilalminhas.com` to avoid duplicate content. Done in `next.config.ts` (308, matched on host), next to the `/cv` redirect.
    - **Ask evals:** back above 85% (14 December 2026): **89% right answer first**, 94% in the top 3 (still 89% after the later headline changes; "Has he worked with AWS?" now also accepts the intro, which names AWS, and the Ask contact passage says he is looking for a role). Two changes: vectors are centred (0.3 × the mean passage vector taken away, so broad "About me" passages stop winning every question), and only projects keep their name in the embedded text. Keyword weight is now 0.25 and the "don't know" threshold 0.36 (same decline rates as before). The CI gate is now 85% / 90%. `ASK_DEBUG=1 npm run ask` lists the questions whose first answer is wrong and the score spread.
@@ -234,7 +234,7 @@ The owner is applying for jobs now, so what a recruiter sees first comes first.
 Decided with the owner after a full codebase review:
 
 - **"How I build" showcase (§11 item 4):** deferred for now to prioritise bugs, layout alignment, and polish first.
-- **PR 1 (`feat/infra-branding-ask-polish` — done):**
+- **PR 1 (`feat/infra-branding-ask-polish` — merged as `15f2a06`, live):**
   - Custom navy `"BM"` monogram icons (`src/app/icon.svg`, `src/app/apple-icon.tsx`, `src/app/favicon.ico`) replacing the default Next.js `"N"` favicon.
   - Real Newsreader & Inter `.woff` fonts loaded into `src/app/opengraph-image.tsx` (instead of Linux sans fallback).
   - `headers()` in `next.config.ts`: `Cache-Control` for `/models/:path*` (30 days), `/ort/:path*` (7 days), and `/gallery/:path*` (7 days), plus baseline security headers and CSP (`'wasm-unsafe-eval'` and `worker-src 'self' blob:` for on-device Ask; preview `vercel.live` rules gated on `VERCEL_ENV === "preview"`).
@@ -242,11 +242,12 @@ Decided with the owner after a full codebase review:
   - Schema.org `Person` JSON-LD on `/` (`src/lib/jsonld.ts`) and Vercel Web Analytics (`@vercel/analytics/next`, £0 Hobby tier: 50k events/month, pauses at cap).
   - Ask UX & evals: removed 23 MB model preload on chip hover / empty focus; updated placeholder & suggestion chips to match current React Native + AI-agent CV positioning; fixed the 2 remaining top-3 misses (`97%` hit@1, `100%` hit@3, CI gates raised to `90%` / `94%`).
   - Deduplicated `npm run ask` in GitHub Actions CI (`build:next`) and cached `.cache/models`.
-- **PR 2 (next):**
-  - Move Experience above Projects on `/` and in the top nav so the regular site matches the gallery order.
-  - Display the existing WebP screenshots on `/projects/[slug]` case studies, add per-project OG cards, and add compact preview thumbnails to home project cards.
-  - Update Bin Day's card `result` in `src/content/projects.ts` with the exact council/user count from the owner.
-- **PR 3 (after PR 2):**
+- **PR 2 (`feat/home-order-and-project-visuals` — done):**
+  - Moved Experience above Projects on `/` and in the top nav (`Experience · Projects · Contact · Gallery`) to match the 3D gallery order.
+  - Added 16:10 screenshot thumbnails to home project cards and framed hero screenshots (`preload` + `fetchPriority="high"`) to `/projects/[slug]` case-study pages.
+  - Added static per-project OpenGraph PNG cards (`src/app/projects/[slug]/opengraph-image.tsx`) using module-scope `ogFonts`.
+  - Updated Bin Day's card `result` in `src/content/projects.ts` to `"Live across 11 UK councils with daily schedule syncs and accuracy watchdogs"` and added a test confirming every project's screenshot exists on disk.
+- **PR 3 (next):**
   - Gallery battery & GPU memory fixes in `Decor.tsx` / `Scene.tsx` (only animate/throttle walkers in the active room, share/dispose canvas textures, clean up unused cross-room walk code).
   - Set `inert` on the root header/footer while `/gallery` is open for keyboard/screen-reader accessibility.
   - Add URL deep-linking (`/gallery?exhibit=<slug>`) and "View in 3D gallery" links from case studies.
@@ -254,5 +255,5 @@ Decided with the owner after a full codebase review:
 
 ### Hand-off prompt for the next step
 
-PR 1 is open; next is PR 2 once the owner shares the exact Bin Day council/user figure (and PR 3 after PR 2).
+PR 2 is open; next is PR 3 (gallery battery/GPU fixes, `inert` overlay a11y, URL deep-linking, and Playwright/Lighthouse CI gates).
 

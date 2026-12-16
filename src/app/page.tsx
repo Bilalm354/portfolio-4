@@ -1,7 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { experience } from "@/content/experience";
 import { profile } from "@/content/profile";
-import { projects } from "@/content/projects";
+import { projectImage, projects } from "@/content/projects";
 import { skills } from "@/content/skills";
 import type { Role } from "@/content/types";
 import Ask from "@/components/Ask";
@@ -59,32 +60,6 @@ export default function Home() {
         <Ask />
       </section>
 
-      <section id="projects" className={`container ${styles.section}`} aria-labelledby="projects-title">
-        <div className={styles.sectionHead}>
-          <h2 id="projects-title">Projects</h2>
-          <p className="muted">Things I built in my own time. All of them are live.</p>
-        </div>
-        <ul className={styles.projectGrid}>
-          {projects.map((project) => (
-            <li key={project.slug} className={styles.projectCard}>
-              <p className={styles.period}>{project.period}</p>
-              <h3>
-                <Link href={`/projects/${project.slug}`} className={styles.cardLink}>
-                  {project.name}
-                </Link>
-              </h3>
-              <p className={styles.tagline}>{project.tagline}</p>
-              {project.result && <p className={styles.result}>{project.result}</p>}
-              <ul className="tags" aria-label="Tech stack">
-                {project.stack.slice(0, 4).map((tech) => (
-                  <li key={tech}>{tech}</li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section id="experience" className={`container ${styles.section}`} aria-labelledby="experience-title">
         <div className={styles.sectionHead}>
           <h2 id="experience-title">Experience</h2>
@@ -115,6 +90,42 @@ export default function Home() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section id="projects" className={`container ${styles.section}`} aria-labelledby="projects-title">
+        <div className={styles.sectionHead}>
+          <h2 id="projects-title">Projects</h2>
+          <p className="muted">Things I built in my own time. All of them are live.</p>
+        </div>
+        <ul className={styles.projectGrid}>
+          {projects.map((project) => (
+            <li key={project.slug} className={styles.projectCard}>
+              <div className={styles.thumb}>
+                <Image
+                  src={projectImage(project.slug)}
+                  alt={`${project.name} screenshot`}
+                  width={1280}
+                  height={800}
+                  sizes="(max-width: 52rem) 100vw, 480px"
+                  className={styles.thumbImg}
+                />
+              </div>
+              <p className={styles.period}>{project.period}</p>
+              <h3>
+                <Link href={`/projects/${project.slug}`} className={styles.cardLink}>
+                  {project.name}
+                </Link>
+              </h3>
+              <p className={styles.tagline}>{project.tagline}</p>
+              {project.result && <p className={styles.result}>{project.result}</p>}
+              <ul className="tags" aria-label="Tech stack">
+                {project.stack.slice(0, 4).map((tech) => (
+                  <li key={tech}>{tech}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section id="skills" className={`container ${styles.section}`} aria-labelledby="skills-title">
