@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "public/ort/**",
     "public/models/**",
     ".cache/**",
+    ".lighthouseci/**",
   ]),
 ]);
 

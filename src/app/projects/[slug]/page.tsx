@@ -49,6 +49,9 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
               {project.source.label} ↗
             </a>
           )}
+          <Link className="button" href={`/gallery?exhibit=${project.slug}`}>
+            View in 3D gallery →
+          </Link>
         </div>
       </header>
 

@@ -11,7 +11,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "ask": "tsx scripts/build-ask.ts",
-    "gallery:shots": "node scripts/gallery-shots.mjs"
+    "gallery:shots": "node scripts/gallery-shots.mjs",
+    "test:ui": "node scripts/check-ui.mjs",
+    "lighthouse": "npx --yes @lhci/cli@0.17.0 collect && npx --yes @lhci/cli@0.17.0 assert"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
@@ -32,6 +34,7 @@
     "@types/three": "^0.187.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "playwright-core": "^1.66.0",
     "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^5",

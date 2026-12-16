@@ -45,3 +45,6 @@ next-env.d.ts
 /public/ask/
 /public/models/
 /public/ort/
+
+# lighthouse CI
+/.lighthouseci/
