@@ -24,6 +24,7 @@ import {
   rankHybrid,
 } from "../src/lib/ask/rank";
 import { ASK_MODEL, ASK_MODEL_FILES, ASK_POOLING, ASK_QUERY_PREFIX } from "../src/lib/ask/model";
+import { ASK_SUGGESTIONS } from "../src/lib/ask/suggestions";
 
 const root = process.cwd();
 const cacheDir = path.join(root, ".cache", "models");
@@ -119,14 +120,30 @@ async function main() {
   console.log(`  hybrid        hit@1 ${evals.hybrid.hitAt1}  hit@3 ${evals.hybrid.hitAt3}`);
   console.log(`  keywords only hit@1 ${evals.keywordsOnly.hitAt1}  hit@3 ${evals.keywordsOnly.hitAt3}`);
   console.log(`  declined: ${offTopicDeclined} of off-topic, ${answerableDeclined} of answerable`);
+  // Verify suggestion chips return specific passages rather than repeating the hero bio above Ask.
+  const suggestionVectors = await embedQuestions([...ASK_SUGGESTIONS]);
+  const badSuggestions = ASK_SUGGESTIONS.map((q, i) => ({
+    question: q,
+    top: rankHybrid(q, suggestionVectors[i], indexed, 1)[0]?.doc.id,
+  })).filter((row) => row.top === "about-intro");
+
   if (process.env.ASK_DEBUG) {
     for (const m of evals.first) console.log(`  not first: "${m.question}" -> ${m.top[0]}`);
+    for (let i = 0; i < ASK_SUGGESTIONS.length; i++) {
+      const q = ASK_SUGGESTIONS[i];
+      const top = rankHybrid(q, suggestionVectors[i], indexed, 3).map((h) => h.doc.id);
+      console.log(`  chip: "${q}" -> ${top.join(", ")}`);
+    }
     const scores = (qs: string[], vs: number[][]) => qs.map((q, i) => round(topScore(q, vs[i]))).sort();
     console.log(`  top scores, answerable: ${scores(evalCases.map((c) => c.question), questionVectors).join(" ")}`);
     console.log(`  top scores, off-topic:  ${scores(offTopicQuestions, offTopicVectors).join(" ")}`);
   }
   for (const miss of evals.misses) console.log(`  miss: "${miss.question}" -> ${miss.top.join(", ")}`);
 
+  if (badSuggestions.length > 0) {
+    console.error(`Suggestion chips ranked about-intro first: ${JSON.stringify(badSuggestions)}`);
+    process.exit(1);
+  }
   if (evals.hybrid.hitAt1 < EVAL_THRESHOLDS.hitAt1 || evals.hybrid.hitAt3 < EVAL_THRESHOLDS.hitAt3) {
     console.error(`Ask evals are below the thresholds ${JSON.stringify(EVAL_THRESHOLDS)}.`);
     process.exit(1);

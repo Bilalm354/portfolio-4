@@ -37,6 +37,14 @@ export default function Home() {
           {profile.headline}
         </h1>
         <p className={styles.intro}>{profile.intro}</p>
+        <ul className={styles.stats} aria-label="Key numbers">
+          {profile.stats.map((stat) => (
+            <li key={stat.label} className={styles.stat}>
+              <span className={styles.statValue}>{stat.value}</span>
+              <span className={styles.statLabel}>{stat.label}</span>
+            </li>
+          ))}
+        </ul>
         <div className="actions">
           <a className="button primary" href={`mailto:${profile.email}`}>
             Get in touch
@@ -84,6 +92,13 @@ export default function Home() {
                         <li key={point}>{point}</li>
                       ))}
                     </ul>
+                    {role.stack && role.stack.length > 0 && (
+                      <ul className={`tags ${styles.roleTags}`} aria-label="Tech stack">
+                        {role.stack.map((tech) => (
+                          <li key={tech}>{tech}</li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ol>
@@ -118,7 +133,7 @@ export default function Home() {
               </h3>
               <p className={styles.tagline}>{project.tagline}</p>
               {project.result && <p className={styles.result}>{project.result}</p>}
-              <ul className="tags" aria-label="Tech stack">
+              <ul className={`tags ${styles.cardTags}`} aria-label="Tech stack">
                 {project.stack.slice(0, 4).map((tech) => (
                   <li key={tech}>{tech}</li>
                 ))}
@@ -155,12 +170,17 @@ export default function Home() {
             {profile.about.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
+          </div>
+          <aside className={styles.educationCard} aria-labelledby="education-title">
+            <h3 id="education-title" className={styles.educationTitle}>
+              Education &amp; certifications
+            </h3>
             <ul className={styles.education}>
               {profile.education.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-          </div>
+          </aside>
         </div>
       </section>
 
