@@ -123,13 +123,73 @@ try {
       );
       if (viewport.width === 1280 && route === "/") {
         const navOrder = await page.locator(".nav-links a").allTextContents();
-        assert.deepEqual(navOrder, ["Experience", "Projects", "Contact", "Gallery"]);
+        assert.deepEqual(navOrder, ["Work", "Projects", "Contact", "Gallery"]);
         const order = await page.evaluate(() => {
           const exp = document.querySelector("#experience")?.getBoundingClientRect().top ?? 0;
           const proj = document.querySelector("#projects")?.getBoundingClientRect().top ?? 0;
           return { exp, proj };
         });
         assert.ok(order.exp > 0 && order.exp < order.proj, "Expected #experience above #projects");
+
+        // All four hero CTAs and gallery link must fit within initial 1280x800 viewport.
+        const heroBounds = await page.evaluate(() => {
+          const ctas = [...document.querySelectorAll("section:first-of-type .actions a")];
+          const gallery = document.querySelector('section:first-of-type a[href="/gallery"]');
+          const all = gallery ? [...ctas, gallery] : ctas;
+          return {
+            ctaCount: ctas.length,
+            hasGallery: Boolean(gallery),
+            rects: all.map((el) => {
+              const r = el.getBoundingClientRect();
+              return { text: el.textContent?.trim(), top: r.top, bottom: r.bottom };
+            }),
+          };
+        });
+        assert.equal(heroBounds.ctaCount, 4, "Expected 4 hero CTA buttons");
+        assert.equal(heroBounds.hasGallery, true, "Expected hero gallery link");
+        for (const r of heroBounds.rects) {
+          assert.ok(r.top >= 0 && r.bottom <= 800, `Hero control "${r.text}" clipped outside 1280x800 (${r.top}..${r.bottom})`);
+        }
+
+        // Clearing Ask input or clicking Clear collapses results back to idle.
+        const firstChip = page.locator('ul[aria-label="Example questions"] button').first();
+        await firstChip.click();
+        await page.getByRole("button", { name: "Clear" }).waitFor({ state: "visible" });
+        await page.locator("#ask-input").fill("");
+        await page.getByRole("button", { name: "Clear" }).waitFor({ state: "hidden" });
+
+        await firstChip.click();
+        const clearBtn = page.getByRole("button", { name: "Clear" });
+        await clearBtn.waitFor({ state: "visible" });
+        await clearBtn.click();
+        await clearBtn.waitFor({ state: "hidden" });
+      }
+      if ((viewport.width === 360 || viewport.width === 320) && route === "/") {
+        const galleryNav = page.locator(".nav-gallery a");
+        assert.equal(await galleryNav.isVisible(), true, `.nav-gallery a must be visible at ${viewport.width}px`);
+        const navMetrics = await page.evaluate(() => {
+          const links = [...document.querySelectorAll(".nav-links a")];
+          const rects = links.map((el) => {
+            const r = el.getBoundingClientRect();
+            return { text: el.textContent?.trim(), top: r.top, right: r.right };
+          });
+          const tops = rects.map((r) => r.top);
+          return {
+            count: rects.length,
+            topSpread: Math.max(...tops) - Math.min(...tops),
+            maxRight: Math.max(...rects.map((r) => r.right)),
+            innerWidth: window.innerWidth,
+          };
+        });
+        assert.equal(navMetrics.count, 4, `Expected 4 nav links at ${viewport.width}px`);
+        assert.ok(
+          navMetrics.topSpread <= 4,
+          `Nav links wrapped onto multiple rows at ${viewport.width}px (spread ${navMetrics.topSpread}px)`,
+        );
+        assert.ok(
+          navMetrics.maxRight <= navMetrics.innerWidth,
+          `Nav links clipped past viewport at ${viewport.width}px (${navMetrics.maxRight} > ${navMetrics.innerWidth})`,
+        );
       }
     }
     assertClean(errors, `viewport ${viewport.width}x${viewport.height}`);

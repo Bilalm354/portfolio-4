@@ -59,22 +59,36 @@ export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
   return sum;
 }
 
-/** Fraction of the query's terms that appear in the passage (prefix match, so "test" finds "tests"). */
+/** Fraction of the query's terms that appear in the passage (prefix and simple plural match). */
 export function keywordScore(queryTokens: string[], doc: AskDoc): number {
   if (queryTokens.length === 0) return 0;
   const docTokens = tokenize(`${doc.source} ${doc.title} ${doc.text}`);
   let found = 0;
   for (const q of queryTokens) {
-    if (docTokens.some((d) => d === q || (q.length >= 4 && d.startsWith(q)))) found++;
+    const stem = q.length >= 4 && q.endsWith("s") ? q.slice(0, -1) : q;
+    if (
+      docTokens.some(
+        (d) =>
+          d === q ||
+          (q.length >= 4 && (d.startsWith(q) || d === stem || (stem.length >= 4 && d.startsWith(stem)))),
+      )
+    )
+      found++;
   }
   return found / queryTokens.length;
 }
+
+/** Light penalty on the hero bio directly above Ask, so specific passages win when both answer. */
+export const INTRO_PENALTY = 0.08;
 
 /** Instant ranking that needs no model: used while the model downloads, or if it can't run. */
 export function rankByKeywords(query: string, docs: IndexedDoc[], k = 3): Hit[] {
   const tokens = tokenize(query);
   return docs
-    .map((doc) => ({ doc, score: keywordScore(tokens, doc) }))
+    .map((doc) => ({
+      doc,
+      score: keywordScore(tokens, doc) * (doc.id === "about-intro" ? 0.65 : 1),
+    }))
     .filter((hit) => hit.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, k);
@@ -87,7 +101,13 @@ export const KEYWORD_WEIGHT = 0.25;
 export function rankHybrid(query: string, queryVector: ArrayLike<number>, docs: IndexedDoc[], k = 3): Hit[] {
   const tokens = tokenize(query);
   return docs
-    .map((doc) => ({ doc, score: cosine(queryVector, doc.vector) + KEYWORD_WEIGHT * keywordScore(tokens, doc) }))
+    .map((doc) => ({
+      doc,
+      score:
+        cosine(queryVector, doc.vector) +
+        KEYWORD_WEIGHT * keywordScore(tokens, doc) -
+        (doc.id === "about-intro" ? INTRO_PENALTY : 0),
+    }))
     .sort((a, b) => b.score - a.score)
     .slice(0, k);
 }

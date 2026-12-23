@@ -7,7 +7,7 @@ export const skills: SkillGroup[] = [
   },
   {
     name: "Backend, cloud & databases",
-    items: ["Node.js", "Express", "REST", "GraphQL", "AWS (CDK, EventBridge, Lambda, SQS, S3)", "Serverless", "PostgreSQL", "C#"],
+    items: ["Node.js", "Express", "REST", "GraphQL", "AWS (CDK, Lambda, S3)", "EventBridge & SQS", "Serverless", "PostgreSQL", "C#"],
   },
   {
     name: "Quality & delivery",
@@ -15,6 +15,6 @@ export const skills: SkillGroup[] = [
   },
   {
     name: "AI-assisted development",
-    items: ["Claude Code", "GitHub Copilot", "Google Antigravity", "AGENTS.md and CLAUDE.md project instructions", "Markdown plans and hand-off prompts", "LLM APIs (OpenAI, Gemini)", "In-browser models"],
+    items: ["Claude Code", "GitHub Copilot", "Google Antigravity", "AGENTS.md / CLAUDE.md", "Agent plans & hand-offs", "LLM APIs (OpenAI, Gemini)", "In-browser models"],
   },
 ];

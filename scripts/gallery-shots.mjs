@@ -1,21 +1,64 @@
 // Captures one screenshot per live project for the gallery's "screens".
 // Run by hand when a project's look changes: `npm run gallery:shots`.
-// Uses the Playwright that is installed globally on the machine; it is not a project dependency.
-import { createRequire } from "node:module";
+// Optional CLI filter: `node scripts/gallery-shots.mjs post-game-clarity twoway bin-day`.
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright-core";
 import sharp from "sharp";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+const chromeCandidates = [
+  process.env.CHROME_PATH,
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+].filter(Boolean);
+const executablePath = chromeCandidates.find((path) => existsSync(path));
 
 const targets = {
   "kart-racer-3": { url: "https://kart-racer-3.vercel.app" },
-  "bin-day": { url: "https://www.binday.org" },
-  "post-game-clarity": { url: "https://post-game-clarity-alpha.vercel.app" },
+  "bin-day": {
+    url: "https://www.binday.org",
+    // Check a public council landmark postcode with zero personal details entered.
+    prepare: async (page) => {
+      const postcode = page.locator('input[placeholder*="SW1A"], input[name*="postcode" i], #postcode').first();
+      await postcode.fill("N1C 4AG");
+      await page.getByRole("button", { name: /^check$/i }).click();
+      await page.getByText(/instant setup/i).waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+      await page.waitForTimeout(1000);
+      await page.evaluate(() => window.scrollTo(0, 60));
+    },
+  },
+  "post-game-clarity": {
+    url: "https://post-game-clarity-alpha.vercel.app",
+    prepare: async (page) => {
+      await page.getByText(/sample football matches/i).click();
+      await page.getByText(/Your Football Summary/i).waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+      await page.waitForTimeout(1500);
+      const dismiss = page.getByRole("button", { name: /dismiss/i });
+      if (await dismiss.isVisible().catch(() => false)) {
+        await dismiss.click();
+      }
+      await page.waitForTimeout(500);
+      await page.evaluate(() => {
+        const summary = [...document.querySelectorAll("h2, h3")].find((el) =>
+          /Your Football Summary/i.test(el.textContent ?? ""),
+        );
+        const card = summary?.closest("section, article, div[class*='border']");
+        const top = card ? card.getBoundingClientRect().top + window.scrollY - 82 : 130;
+        window.scrollTo(0, Math.max(0, top));
+      });
+      await page.waitForTimeout(1000);
+    },
+  },
   twoway: {
     url: "https://long-distance-trip-planner.vercel.app",
     // Keep real people other than the owner out of the picture.
-    prepare: (page) => page.fill('input[placeholder="Traveler 2"]', "Sam"),
+    prepare: async (page) => {
+      await page.fill('input[placeholder="Traveler 2"]', "Sam");
+      await page.waitForTimeout(800);
+      await page.evaluate(() => window.scrollTo(0, 735));
+      await page.waitForTimeout(1200);
+    },
   },
 };
 
@@ -32,19 +75,40 @@ function redactPhoneNumbers() {
   }
 }
 
-await mkdir("public/gallery", { recursive: true });
-const browser = await chromium.launch();
-for (const [slug, { url, prepare }] of Object.entries(targets)) {
-  // A desktop layout at 2× gives 2560 × 1600, sharp when the camera steps close on a high-density screen.
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: "light" });
-  await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
-  await page.waitForTimeout(2500);
-  await prepare?.(page);
-  await page.evaluate(redactPhoneNumbers);
-  await page.waitForTimeout(300);
-  const png = await page.screenshot();
-  await sharp(png).resize(2560, 1600).webp({ quality: 88, smartSubsample: true }).toFile(`public/gallery/${slug}.webp`);
-  console.log(`saved public/gallery/${slug}.webp`);
-  await page.close();
+const only = process.argv.slice(2);
+const entries = Object.entries(targets).filter(([slug]) => only.length === 0 || only.includes(slug));
+if (entries.length === 0) {
+  throw new Error(`No matching targets for: ${only.join(", ")}`);
 }
-await browser.close();
+
+await mkdir("public/gallery", { recursive: true });
+const args = [
+  "--enable-unsafe-swiftshader",
+  "--use-angle=swiftshader",
+  ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []),
+];
+const browser = await chromium.launch({
+  ...(executablePath ? { executablePath } : {}),
+  args,
+});
+try {
+  for (const [slug, { url, prepare }] of entries) {
+    // A desktop layout at 2× gives 2560 × 1600, sharp when the camera steps close on a high-density screen.
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+      deviceScaleFactor: 2,
+      colorScheme: "light",
+    });
+    await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
+    await page.waitForTimeout(2500);
+    await prepare?.(page);
+    await page.evaluate(redactPhoneNumbers);
+    await page.waitForTimeout(300);
+    const png = await page.screenshot();
+    await sharp(png).resize(2560, 1600).webp({ quality: 88, smartSubsample: true }).toFile(`public/gallery/${slug}.webp`);
+    console.log(`saved public/gallery/${slug}.webp`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

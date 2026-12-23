@@ -5,9 +5,8 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { AskDoc } from "@/lib/ask/docs";
 import { type AskIndex, centre, type Hit, MIN_SCORE, rankByKeywords, rankHybrid } from "@/lib/ask/rank";
 import type { WorkerResponse } from "@/lib/ask/embed.worker";
+import { ASK_SUGGESTIONS } from "@/lib/ask/suggestions";
 import styles from "./Ask.module.css";
-
-const SUGGESTIONS = ["Has he built React Native apps?", "Does he use AI coding agents?", "How does he test his code?"];
 
 type Status =
   | { kind: "idle" }
@@ -71,6 +70,19 @@ export default function Ask({ action }: AskProps = {}) {
     getWorker()?.postMessage({ type: "warm" });
   }, [getWorker, loadIndex]);
 
+  const clearResults = useCallback(() => {
+    latestId.current++;
+    pendingQuestion.current.clear();
+    setAsked("");
+    setHits([]);
+    setStatus({ kind: "idle" });
+  }, []);
+
+  const reset = useCallback(() => {
+    setQuery("");
+    clearResults();
+  }, [clearResults]);
+
   const ask = useCallback(
     async (question: string) => {
       const trimmed = question.trim();
@@ -122,7 +134,7 @@ export default function Ask({ action }: AskProps = {}) {
             id="ask-input"
             className={styles.input}
             type="search"
-            placeholder="e.g. Has he worked with React Native?"
+            placeholder="Ask about work, skills…"
             autoComplete="off"
             enterKeyHint="search"
             maxLength={200}
@@ -131,6 +143,7 @@ export default function Ask({ action }: AskProps = {}) {
               const next = event.target.value;
               setQuery(next);
               if (next.trim()) warm();
+              else clearResults();
             }}
           />
           <button className={`button primary ${styles.submit}`} type="submit">
@@ -138,7 +151,7 @@ export default function Ask({ action }: AskProps = {}) {
           </button>
         </div>
         <ul className={styles.suggestions} aria-label="Example questions">
-          {SUGGESTIONS.map((suggestion) => (
+          {ASK_SUGGESTIONS.map((suggestion) => (
             <li key={suggestion}>
               <button type="button" className={styles.chip} onClick={() => ask(suggestion)}>
                 {suggestion}
@@ -177,6 +190,10 @@ export default function Ask({ action }: AskProps = {}) {
             )}
             <p className={styles.status}>
               <StatusLine status={status} /> <Link href="/how-it-works">How this works</Link>
+              {" · "}
+              <button type="button" className={styles.clear} onClick={reset}>
+                Clear
+              </button>
             </p>
           </>
         )}

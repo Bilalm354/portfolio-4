@@ -128,6 +128,25 @@
   color: var(--muted);
 }
 
+.clear {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.clear:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
