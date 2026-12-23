@@ -89,8 +89,8 @@ export function buildDecor(rooms: Room[]): Decor {
     { x: lx1 - 1, z: 1, size: 1.6 },
     { x: lx0 + 1, z: lz1 - 1, size: 1.3 },
     { x: lx1 - 1, z: lz1 - 1, size: 1.3 },
-    { x: -2.3, z: 1, size: 1 },
-    { x: 2.3, z: 1, size: 1 },
+    { x: -1.75, z: 1.55, size: 1 },
+    { x: 1.75, z: 1.55, size: 1 },
     // The corners of each room.
     ...sideRooms.flatMap((room) => [
       { x: room.x[0] + 1, z: room.z[0] + 1, size: 1.5 },

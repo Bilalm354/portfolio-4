@@ -272,6 +272,56 @@ try {
     await context.close();
   }
 
+  // Mobile (360x780) /gallery: slim caption height, Step closer toggle, Ask drawer without caption overlap.
+  {
+    const context = await browser.newContext({ viewport: { width: 360, height: 780 }, colorScheme: "light" });
+    const page = await context.newPage();
+    const errors = trackErrors(page, baseUrl);
+
+    await page.goto(`${baseUrl}/gallery?exhibit=work-0`, { waitUntil: "networkidle" });
+    const tryAnyway = page.getByRole("button", { name: "Try anyway" });
+    await page.locator("#exhibit-title, button:has-text('Try anyway')").first().waitFor();
+    if (await tryAnyway.isVisible()) {
+      await tryAnyway.click();
+    }
+    await page.locator("#exhibit-title").waitFor({ state: "visible" });
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector("canvas");
+      if (!canvas) return false;
+      const rect = canvas.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    });
+
+    const captionBox = await page.locator('section[aria-labelledby="exhibit-title"]').boundingBox();
+    assert.ok(captionBox && captionBox.height <= 210, `Expected mobile caption height <= 210px, got ${captionBox?.height}`);
+
+    const stepCloserBtn = page.getByRole("button", { name: "Step closer" });
+    assert.equal(await stepCloserBtn.isVisible(), true, "Expected Step closer button on mobile");
+    await stepCloserBtn.click();
+    const stepBackBtn = page.getByRole("button", { name: "Step back" });
+    await stepBackBtn.waitFor({ state: "visible" });
+    assert.equal(await stepBackBtn.getAttribute("aria-pressed"), "true");
+    await stepBackBtn.click();
+    await stepCloserBtn.waitFor({ state: "visible" });
+
+    await page.getByRole("button", { name: "Ask" }).click();
+    const askDrawer = page.locator("#gallery-ask");
+    await askDrawer.waitFor({ state: "visible" });
+    const drawerBox = await askDrawer.boundingBox();
+    assert.ok(
+      drawerBox && drawerBox.x >= 0 && drawerBox.x + drawerBox.width <= 360 && drawerBox.y + drawerBox.height <= 780,
+      `Expected mobile Ask drawer inside 360x780, got ${JSON.stringify(drawerBox)}`,
+    );
+    assert.equal(await page.locator('section[aria-labelledby="exhibit-title"]').isVisible(), false);
+
+    await page.getByRole("button", { name: "Close Ask" }).click();
+    await askDrawer.waitFor({ state: "hidden" });
+    await page.locator('section[aria-labelledby="exhibit-title"]').waitFor({ state: "visible" });
+
+    assertClean(errors, "mobile gallery UX");
+    await context.close();
+  }
+
   console.log("UI checks passed across viewports, themes, OG/icon routes, deep-links, and inert a11y.");
 } finally {
   if (browser) await browser.close();

@@ -63,15 +63,20 @@ describe("gallery exhibits", () => {
     expect(wallSlot(2, 3)).toEqual({ firstWall: false, slot: 1 });
   });
 
-  it("slides between stops in the same room and fade-cuts between rooms", () => {
+  it("slides along the same wall and fade-cuts across opposite walls or rooms", () => {
     for (let i = 1; i < exhibits.length; i++) {
       const [from, to] = [exhibits[i - 1], exhibits[i]];
-      const expected = from.room === to.room ? "walk" : "fade";
+      const expected = from.room === to.room && from.rotationY === to.rotationY ? "walk" : "fade";
       expect(transitionBetween(from, to), `${from.id} → ${to.id}`).toBe(expected);
       expect(transitionBetween(to, from), `${to.id} → ${from.id}`).toBe(expected);
     }
-    const [intro, ai] = [exhibits[0], exhibits.at(-1)!];
-    expect(transitionBetween(intro, ai)).toBe("walk");
+    const byId = (id: string) => exhibits.find((e) => e.id === id)!;
+    expect(transitionBetween(byId("work-0"), byId("work-1"))).toBe("walk");
+    expect(transitionBetween(byId("work-1"), byId("work-2"))).toBe("fade");
+    expect(transitionBetween(byId("project-kart-racer-3"), byId("project-bin-day"))).toBe("walk");
+    expect(transitionBetween(byId("project-bin-day"), byId("project-post-game-clarity"))).toBe("fade");
+    expect(transitionBetween(byId("project-post-game-clarity"), byId("project-twoway"))).toBe("walk");
+    expect(transitionBetween(byId("intro"), byId("ai"))).toBe("walk");
   });
 
   it("puts every stop under exactly one tab, in tour order", () => {
