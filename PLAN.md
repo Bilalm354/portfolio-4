@@ -253,7 +253,16 @@ Decided with the owner after a full codebase review:
   - Added URL deep-linking (`/gallery?exhibit=<slug>`) synced via `history.replaceState` and `"View in 3D gallery →"` buttons on case-study pages (`@vercel/analytics` gated on `VERCEL` env var so local/CI checks have zero 404 console errors).
   - Added Playwright responsive/overflow/deep-link/a11y checks (`npm run test:ui`) and a Lighthouse CI gate (`npm run lighthouse`) in GitHub Actions CI.
 
+## 13. Site and gallery upgrade roadmap (December 2026)
+
+Reviewed the live site (`www.bilalminhas.com`), the 3D gallery (`/gallery`), and the codebase across desktop (`1280×800`) and mobile (`375×812`). Full engineering breakdown and acceptance checks live in `docs/site-and-gallery-upgrade-plan.md`.
+
+### Locked decisions
+- **Tone and guardrails:** Same modest, CV-verified voice, £0 cost, no phone numbers, no private names, words only for Novuna and Wren. Regular-site external links stay normal navigation. Gallery stays always light, generated in code, click-to-travel only.
+- **PR 1 (`feat/main-site-hero-screenshots-ask`):** Shorten hero headline (~10 words) and tighten spacing so CTAs fit above the fold on `1280×800` with a subtle CV key-numbers strip (`6 years`, `550,000` users, `£1.7B+` lending). Rename nav `"Experience"` to `"Work"` so `Gallery` stays visible on phones (`320px` and `360px`). Show role `stack` tags under Experience. Recapture active project screenshots (`post-game-clarity` sample dashboard, `twoway` results, `bin-day` postcode result; redact phone numbers and swap second traveller to `"Sam"`). Align project card footers, balance About into 2 columns on desktop, shorten wrapping skill pills, speed up `.fade-in` to `0.25s`, and polish Ask (clear results when emptied, shorter placeholder, avoid repeating hero bio `about-intro` as hit #1 for suggestion chips).
+- **PR 2 (`feat/how-it-works-diagram-and-agent-workflow`):** Replace the clipped `/how-it-works` ASCII pipeline with a responsive HTML/CSS (or SVG) diagram, tidy mobile table wrapping, and build the deferred `"How I build with agents"` section (§11 item 4) linked from About.
+- **PR 3 (`feat/gallery-fixes-craft-and-mobile-ux`):** Fix cross-room raycasting through walls, split `<Suspense>` to stop Lobby pop-in, fix `Kitchen` and `Queue` plinth overhangs, widen `WORK_SPACING` to `9.5` and balance number-wall chips, fade on 180-degree opposite-wall turns, fix Ask drawer colliding with the caption, and fix Lobby framing (desktop sign/tab clearance and portrait doorway framing). Add quiet architectural craft (ceiling track lights with painted wall wash, crisp white inner mat on frames, tiered plinths, abstract animated bars on the MyNPF phone). Slim mobile caption (~80 px shorter), enlarge number-wall labels/chips for phones, and add a `"Step closer"` / `"Step back"` caption button for touch users.
+
 ### Hand-off prompt for the next step
 
-All three stacked PRs are complete. Next up whenever wanted: mobile testing on real iOS Safari / Android hardware, or revisiting the deferred "How I build" showcase (§11 item 4).
-
+`Implement PR 1 of docs/site-and-gallery-upgrade-plan.md (then stack PR 2 and PR 3 after each passes checks and visual review), following AGENTS.md and PLAN.md.`
