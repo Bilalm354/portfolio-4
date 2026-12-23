@@ -50,21 +50,101 @@ export default function HowItWorks() {
 
       <section className={styles.block} aria-labelledby="flow-title">
         <h2 id="flow-title">The pipeline</h2>
-        <pre className={styles.diagram} aria-label="Diagram of the build and the browser steps">{`  At build time (GitHub Actions / Vercel)       In your browser
-  ───────────────────────────────────────       ──────────────────────────────
-  site content (typed TypeScript)               your question
-     │ split into ~${evals?.passages ?? 40} short passages                     │
-     ▼                                              ├─► keyword match (instant)
-  embed each passage with                           │
-  ${ASK_MODEL}                    ▼
-     │                                         same model in a Web Worker
-     ▼                                         (ONNX Runtime, WebAssembly)
-  /ask/index.json  ─────────────────────────►  cosine similarity
-                                                + ${KEYWORD_WEIGHT} × keyword overlap
-  eval questions ──► score ──► fail the                │
-  build if quality drops                               ▼
-                                               top 3 passages, each linked
-                                               to where it comes from`}</pre>
+        <div className={styles.pipeline} role="region" aria-label="Ask search pipeline">
+          <div className={styles.lane}>
+            <div className={styles.laneHead}>
+              <h3>At build time</h3>
+              <p className={styles.laneSub}>GitHub Actions / Vercel</p>
+            </div>
+            <ol className={styles.steps}>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">1</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>Site content</p>
+                  <p className={styles.stepText}>
+                    Typed TypeScript split into ~{evals?.passages ?? 45} short passages.
+                  </p>
+                </div>
+              </li>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">2</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>Embed passages</p>
+                  <p className={styles.stepText}>
+                    <code>{ASK_MODEL}</code> (8-bit, centred vectors).
+                  </p>
+                </div>
+              </li>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">3</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>Write static assets</p>
+                  <p className={styles.stepText}>
+                    <code>/ask/index.json</code> plus self-hosted model and ONNX runtime.
+                  </p>
+                </div>
+              </li>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">4</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>CI eval gate</p>
+                  <p className={styles.stepText}>
+                    {evals?.questions ?? 38} questions scored; build fails below{" "}
+                    {pct(evals?.thresholds.hitAt1 ?? 0.9)} top-1 or {pct(evals?.thresholds.hitAt3 ?? 0.94)} top-3.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div className={styles.lane}>
+            <div className={styles.laneHead}>
+              <h3>In your browser</h3>
+              <p className={styles.laneSub}>On your device, £0 server cost</p>
+            </div>
+            <ol className={styles.steps}>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">1</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>Your question</p>
+                  <p className={styles.stepText}>Stays in the browser, never sent to a server.</p>
+                </div>
+              </li>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">2</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>Instant keyword match</p>
+                  <p className={styles.stepText}>Immediate results while the 23 MB model downloads once.</p>
+                </div>
+              </li>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">3</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>Web Worker embedding</p>
+                  <p className={styles.stepText}>Same model running via ONNX Runtime WebAssembly.</p>
+                </div>
+              </li>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">4</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>Hybrid ranking</p>
+                  <p className={styles.stepText}>
+                    Cosine similarity + {KEYWORD_WEIGHT} × keyword overlap against <code>/ask/index.json</code>.
+                  </p>
+                </div>
+              </li>
+              <li className={styles.step}>
+                <span className={styles.stepNum} aria-hidden="true">5</span>
+                <div className={styles.stepBody}>
+                  <p className={styles.stepTitle}>Top 3 cited passages</p>
+                  <p className={styles.stepText}>
+                    Each linked to its source section, or declines below {MIN_SCORE}.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
       </section>
 
       <section className={styles.block} aria-labelledby="choices-title">
@@ -119,29 +199,31 @@ export default function HowItWorks() {
           questions with <code>scripts/compare-models.mts</code>. Snowflake&apos;s arctic-embed-xs is the same size as
           MiniLM but puts the right passage first far more often.
         </p>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">Model (8-bit)</th>
-              <th scope="col">Download</th>
-              <th scope="col">Right answer first</th>
-              <th scope="col">In top 3</th>
-            </tr>
-          </thead>
-          <tbody>
-            {MODEL_COMPARISON.map((row) => (
-              <tr key={row.model}>
-                <th scope="row">
-                  {row.model}
-                  {row.chosen && " (used)"}
-                </th>
-                <td>{row.mb} MB</td>
-                <td>{pct(row.hitAt1)}</td>
-                <td>{pct(row.hitAt3)}</td>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">Model (8-bit)</th>
+                <th scope="col">Download</th>
+                <th scope="col">Right first</th>
+                <th scope="col">In top 3</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {MODEL_COMPARISON.map((row) => (
+                <tr key={row.model}>
+                  <th scope="row">
+                    {row.model}
+                    {row.chosen && " (used)"}
+                  </th>
+                  <td>{row.mb} MB</td>
+                  <td>{pct(row.hitAt1)}</td>
+                  <td>{pct(row.hitAt3)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className={styles.block} aria-labelledby="evals-title">
@@ -153,27 +235,29 @@ export default function HowItWorks() {
               differently from the page so they test meaning rather than keywords. They run on every build; the build
               fails below {pct(evals.thresholds.hitAt1)} top-1 or {pct(evals.thresholds.hitAt3)} top-3.
             </p>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">Method</th>
-                  <th scope="col">Right answer first</th>
-                  <th scope="col">Right answer in top 3</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Keywords only</th>
-                  <td>{pct(evals.keywordsOnly.hitAt1)}</td>
-                  <td>{pct(evals.keywordsOnly.hitAt3)}</td>
-                </tr>
-                <tr>
-                  <th scope="row">Hybrid (what the site uses)</th>
-                  <td>{pct(evals.hybrid.hitAt1)}</td>
-                  <td>{pct(evals.hybrid.hitAt3)}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Method</th>
+                    <th scope="col">Right first</th>
+                    <th scope="col">In top 3</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Keywords only</th>
+                    <td>{pct(evals.keywordsOnly.hitAt1)}</td>
+                    <td>{pct(evals.keywordsOnly.hitAt3)}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Hybrid (what the site uses)</th>
+                    <td>{pct(evals.hybrid.hitAt1)}</td>
+                    <td>{pct(evals.hybrid.hitAt3)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p className="muted">
               Knowing when to say “I don&apos;t know” matters too. Of {evals.declining.offTopicQuestions} questions this
               site can&apos;t answer (“What&apos;s his favourite pizza?”), it declines{" "}
@@ -196,6 +280,54 @@ export default function HowItWorks() {
         ) : (
           <p className="muted">Eval results appear here after the next build.</p>
         )}
+      </section>
+
+      <section id="how-i-build" className={styles.block} aria-labelledby="how-i-build-title">
+        <h2 id="how-i-build-title">How I build with agents</h2>
+        <p className="muted">
+          This site is built alongside coding agents. The goal is to move quickly without letting scope, quality or
+          accuracy drift.
+        </p>
+        <dl className={styles.list}>
+          <div>
+            <dt>Written plans and guardrails</dt>
+            <dd>
+              <code>PLAN.md</code> and <code>AGENTS.md</code> set the rules up front: what the site is for, the £0
+              running-cost limit, privacy boundaries (no phone numbers and no private names), and keeping every claim
+              matched to the CV.
+            </dd>
+          </div>
+          <div>
+            <dt>Small stacked PRs and hand-off notes</dt>
+            <dd>
+              Larger changes are split into small, ordered pull requests with written hand-off prompts in{" "}
+              <code>docs/</code> so each step stays easy to review and can start from a clean context window.
+            </dd>
+          </div>
+          <div>
+            <dt>CI as the safety net</dt>
+            <dd>
+              Every push and pull request runs ESLint, TypeScript, Vitest unit, content and 3D geometry tests, Ask
+              retrieval evals with fail thresholds, Playwright responsive and accessibility checks, and Lighthouse CI in{" "}
+              <code>.github/workflows/ci.yml</code>.
+            </dd>
+          </div>
+          <div>
+            <dt>Human decisions and review</dt>
+            <dd>
+              The agents handle much of the repetitive typing. Architecture choices, tone, visual review of desktop,
+              mobile and 3D gallery screenshots, and pull request approval stay with me.
+            </dd>
+          </div>
+        </dl>
+        <p className={styles.proofLinks}>
+          Proof in the repo:{" "}
+          <a href="https://github.com/bilalm354/portfolio-4/blob/main/PLAN.md">PLAN.md</a> ·{" "}
+          <a href="https://github.com/bilalm354/portfolio-4/blob/main/AGENTS.md">AGENTS.md</a> ·{" "}
+          <a href="https://github.com/bilalm354/portfolio-4/blob/main/.github/workflows/ci.yml">
+            .github/workflows/ci.yml
+          </a>
+        </p>
       </section>
 
       <p>

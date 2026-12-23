@@ -168,7 +168,15 @@ export default function Home() {
         <div className={styles.about}>
           <div className={styles.prose}>
             {profile.about.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+              <p key={paragraph}>
+                {paragraph}
+                {paragraph.startsWith("How I work with coding agents:") && (
+                  <>
+                    {" "}
+                    <Link href="/how-it-works#how-i-build">Read how I build with agents →</Link>
+                  </>
+                )}
+              </p>
             ))}
           </div>
           <aside className={styles.educationCard} aria-labelledby="education-title">
