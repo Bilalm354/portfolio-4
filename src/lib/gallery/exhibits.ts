@@ -69,7 +69,7 @@ const ROOM_WIDTH = 13;
 const LOBBY_DEPTH = 15;
 const WALL_INSET = 0.08;
 const PROJECT_SPACING = 8;
-const WORK_SPACING = 6;
+const WORK_SPACING = 9.5;
 /** How far the camera stands from the wall it looks at, in metres. */
 const PROJECT_VIEW = 4.4;
 const WORK_VIEW = 7.2;
@@ -99,7 +99,7 @@ function introExhibit(): Exhibit {
     links: [],
     position: [0, 0, LOBBY_DEPTH - 1],
     rotationY: 0,
-    camera: { position: [0, 1.75, LOBBY_DEPTH - 0.6], target: [0, 1.7, 0] },
+    camera: { position: [0, 1.85, LOBBY_DEPTH - 0.6], target: [0, 2.1, 0] },
     askPrefixes: ["about-"],
   };
 }
@@ -113,7 +113,7 @@ function projectExhibits(room: Room): Exhibit[] {
     const left = firstWall === startsLeft(room);
     const z = -FIRST_STOP - slot * PROJECT_SPACING;
     const x = left ? room.x[0] + WALL_INSET : room.x[1] - WALL_INSET;
-    const links: ExhibitLink[] = [{ label: "Read the case study", href: `/projects/${project.slug}` }];
+    const links: ExhibitLink[] = [{ label: "Case study", href: `/projects/${project.slug}` }];
     if (project.live) links.push({ ...project.live, external: true });
     return {
       id: `project-${project.slug}`,
@@ -222,14 +222,14 @@ export function buildGallery(): Gallery {
     name: "Work",
     x: [-ROOM_WIDTH, 0],
     z: [-depthFor(Math.ceil(groupRoles(experience).length / 2), WORK_SPACING), 0],
-    doorX: -ROOM_WIDTH / 2,
+    doorX: -3.8,
   };
   const projectsRoom: Room = {
     id: "projects",
     name: "Projects",
     x: [0, ROOM_WIDTH],
     z: [-depthFor(Math.ceil(projects.length / 2), PROJECT_SPACING), 0],
-    doorX: ROOM_WIDTH / 2,
+    doorX: 3.8,
   };
   const lobby: Room = { id: "lobby", name: "Lobby", x: [-ROOM_WIDTH, ROOM_WIDTH], z: [0, LOBBY_DEPTH] };
   return {
@@ -257,11 +257,11 @@ export function clampToRoom(room: Room, [x, y, z]: Vec3, margin = 0.35): Vec3 {
 export type Transition = "walk" | "fade";
 
 /**
- * Moves inside a room slide, so you see where you have moved to. Changing room is a quick
- * fade-cut: the owner found long walks through doorways uncomfortable.
+ * Moves along the same wall slide so you see where you moved to. Changing room or turning round
+ * to the opposite wall uses a quick fade-cut for calmer navigation.
  */
 export function transitionBetween(from: Exhibit, to: Exhibit): Transition {
-  return from.room === to.room ? "walk" : "fade";
+  return from.room === to.room && from.rotationY === to.rotationY ? "walk" : "fade";
 }
 
 /** The tabs along the top: the three rooms, plus the AI kiosk (which stands in the lobby). */

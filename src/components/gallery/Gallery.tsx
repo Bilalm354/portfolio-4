@@ -220,7 +220,7 @@ function Tour({ reducedMotion, initialIndex }: { reducedMotion: boolean; initial
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [askOpen]);
 
   // A small label by the mouse pointer says what a click will do.
   const tip = useRef<HTMLDivElement>(null);
@@ -301,6 +301,7 @@ function Tour({ reducedMotion, initialIndex }: { reducedMotion: boolean; initial
             ×
           </button>
           <Ask
+            placeholder="Ask a question…"
             action={(doc) => {
               const target = exhibitIndexForDoc(exhibits, doc.id);
               if (target < 0) return null;
@@ -321,31 +322,31 @@ function Tour({ reducedMotion, initialIndex }: { reducedMotion: boolean; initial
         </aside>
       )}
 
-      <section ref={caption} className={styles.caption} aria-labelledby="exhibit-title">
-        <div key={exhibit.id} className={styles.captionText} aria-live="polite">
-          <p className="eyebrow">{exhibit.eyebrow}</p>
-          <h1 id="exhibit-title" className={styles.title}>
-            {exhibit.title}
-          </h1>
-          <p className={styles.subtitle}>{exhibit.subtitle}</p>
-          {more && (
-            <div id="exhibit-more" className={styles.more}>
-              <div className={styles.body}>
-                {exhibit.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-              {exhibit.tags.length > 0 && (
-                <ul className="tags">
-                  {exhibit.tags.map((tag) => (
-                    <li key={tag}>{tag}</li>
+      {!askOpen && (
+        <section ref={caption} className={styles.caption} aria-labelledby="exhibit-title">
+          <p className={`eyebrow ${styles.captionEyebrow}`}>{exhibit.eyebrow}</p>
+          <div key={exhibit.id} className={styles.captionBody} aria-live="polite">
+            <h1 id="exhibit-title" className={styles.title}>
+              {exhibit.title}
+            </h1>
+            <p className={styles.subtitle}>{exhibit.subtitle}</p>
+            {more && (
+              <div id="exhibit-more" className={styles.more}>
+                <div className={styles.body}>
+                  {exhibit.body.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
                   ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
-        <div className={styles.captionFoot}>
+                </div>
+                {exhibit.tags.length > 0 && (
+                  <ul className="tags">
+                    {exhibit.tags.map((tag) => (
+                      <li key={tag}>{tag}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
           <div className={styles.actions}>
             {exhibit.kind === "intro" && (
               <>
@@ -360,6 +361,16 @@ function Tour({ reducedMotion, initialIndex }: { reducedMotion: boolean; initial
             {exhibit.kind === "ai" && (
               <button type="button" className="button primary" onClick={() => setAskOpen(true)}>
                 Ask a question
+              </button>
+            )}
+            {(exhibit.kind === "project" || exhibit.kind === "work") && (
+              <button
+                type="button"
+                className={styles.moreButton}
+                aria-pressed={closerAt === index}
+                onClick={() => select(index)}
+              >
+                {closerAt === index ? "Step back" : "Step closer"}
               </button>
             )}
             <button
@@ -408,8 +419,8 @@ function Tour({ reducedMotion, initialIndex }: { reducedMotion: boolean; initial
               {nextRoom && <span className={styles.stepRoom}>{nextRoom} </span>}→
             </button>
           </nav>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

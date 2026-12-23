@@ -17,9 +17,11 @@ type Status =
 interface AskProps {
   /** Extra control shown beside each answer, e.g. the gallery's "Show me". */
   action?: (doc: AskDoc) => ReactNode;
+  /** Optional input placeholder override for tighter containers such as the gallery drawer. */
+  placeholder?: string;
 }
 
-export default function Ask({ action }: AskProps = {}) {
+export default function Ask({ action, placeholder = "Ask about work, skills…" }: AskProps = {}) {
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
@@ -134,7 +136,7 @@ export default function Ask({ action }: AskProps = {}) {
             id="ask-input"
             className={styles.input}
             type="search"
-            placeholder="Ask about work, skills…"
+            placeholder={placeholder}
             autoComplete="off"
             enterKeyHint="search"
             maxLength={200}
