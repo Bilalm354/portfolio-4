@@ -42,7 +42,7 @@ const allProjects: Project[] = [
     period: "2025 – now",
     summary:
       "Sign up with a postcode and Bin Day sends one short text the evening before collection, saying exactly which bins to put out. It covers councils that publish data in very different ways, checks its own accuracy every day, and uses AI to triage problems.",
-    result: "Live across 11 UK councils with daily schedule syncs and accuracy watchdogs",
+    result: "Live across 13 UK councils with daily schedule syncs and accuracy watchdogs",
     stack: ["Next.js", "TypeScript", "Supabase Postgres", "Drizzle", "Python", "GitHub Actions", "Vercel Cron", "Gemini API"],
     highlights: [
       {
