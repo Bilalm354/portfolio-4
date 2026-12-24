@@ -135,7 +135,7 @@ Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`
 | Piece | One-liner | Stack highlights | Live |
 |---|---|---|---|
 | **Kart Racer 3** | Mobile-first 3D kart racer, ~170 KB gzipped, everything generated in code | three.js, deterministic 60 Hz sim, replays, 83 Vitest tests, Playwright on emulated phones, Vercel Functions + Neon leaderboard | kart-racer-3.vercel.app |
-| **Bin Day** | Texts UK households the night before bin day; live with real users across 11 councils | Next.js, Supabase (RLS), Python worker, GitHub Actions sync, accuracy watchdogs, **Gemini AI issue triage** | binday.org |
+| **Bin Day** | Texts UK households the night before bin day; live with real users across 13 councils | Next.js, Supabase (RLS), Python worker, GitHub Actions sync, accuracy watchdogs, **Gemini AI issue triage** | binday.org |
 | **PostGameClarity** | Garmin football analytics, local-first, with an AI coach brief | Next.js 16, IndexedDB, .fit parsing, ACWR/TRIMP, encrypted cookie sync | post-game-clarity-alpha.vercel.app |
 | **TwoWay** | Ranks meetup cities by combined flights + hotel for people in different countries | Next.js 16 cache components, SerpApi live fares with a 12 h shared cache, free-tier quota guardrails | long-distance-trip-planner.vercel.app |
 | AI Print Shop (?) | AI print-on-demand store | Next.js, OpenAI, Stripe, Printify, Neon | ai-print-shop.com (to confirm) |
