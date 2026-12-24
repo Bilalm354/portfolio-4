@@ -4,28 +4,32 @@ const allProjects: Project[] = [
   {
     slug: "kart-racer-3",
     name: "Kart Racer 3",
-    tagline: "A 3D kart racer for phones that loads in under two seconds.",
+    tagline: "A 3D kart racer in your phone's browser, with live races and a new track every day.",
     period: "2026",
     summary:
-      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race three AI rivals, or chase your own ghost for the global leaderboard. Every kart, track, tree and sound is generated in code, so the whole bundle is about 165 KB gzipped.",
-    result: "About 165 KB gzipped; every leaderboard lap is re-simulated on the server",
-    stack: ["TypeScript", "three.js", "Vite", "Vercel Functions", "Neon Postgres", "Vitest", "Playwright"],
+      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race seven AI rivals, take on friends live by sharing a link, or set a time on a new track generated every day. Every kart, track, tree and sound is made in code, so the whole game is about 285 KB gzipped.",
+    result: "About 285 KB gzipped; every leaderboard run is re-simulated on the server",
+    stack: ["TypeScript", "three.js", "Vite", "Vercel Functions", "Cloudflare Durable Objects", "Neon Postgres", "Vitest", "Playwright"],
     highlights: [
       {
         title: "A deterministic simulation",
-        body: "Physics and race logic step at exactly 60 Hz with no rendering code, so a lap is fully described by its inputs. Replays are bit-exact, whole four-kart races run in tests in milliseconds, and each leaderboard entry carries its replay.",
+        body: "Physics and race logic step at exactly 60 Hz with no rendering code, so a race is fully described by its inputs. Replays are bit-exact across browsers and the server, and whole eight-kart races run in tests without a browser.",
       },
       {
         title: "130 lines instead of 1.2 MB",
-        body: "The first version used a 1.2 MB WebAssembly physics bundle that was seven times bigger than the rest of the game. Karts on a flat track only need circles against walls, so I replaced it with a small custom collision module.",
+        body: "The first version used a 1.2 MB WebAssembly physics bundle that was seven times bigger than the rest of the game at the time. Karts on a flat track only need circles against walls, so I replaced it with a small custom collision module.",
       },
       {
         title: "Tests that encode game feel",
-        body: "83 unit tests check design rules, not just code: every track has two hairpins, a driver who drifts beats one who doesn't, Easy is beatable by a novice. Playwright drives the real build on emulated iPhones and Pixels.",
+        body: "Nearly 500 unit tests check design rules as well as code: every track has two hairpins, a driver who drifts beats one who doesn't, Easy is beatable by a novice. Playwright drives the real build on emulated iPhones and Pixels.",
       },
       {
-        title: "A small, careful backend",
-        body: "The leaderboard API validates every lap against a physical minimum generated from the track data, rate-limits by a salted hash of the IP, and falls back to on-device scores without a database.",
+        title: "Real-time multiplayer for up to four",
+        body: "Friends join a live race by link or code. Each room is a Cloudflare Durable Object that passes kart positions between phones, and if someone drops out, the AI drives their kart to the finish.",
+      },
+      {
+        title: "A leaderboard that checks your race",
+        body: "The browser sends the inputs, not just a time. The server replays them through the same simulation and saves the result only if it matches exactly. It also rate-limits by a salted hash of the IP, and the game falls back to on-device scores without a database.",
       },
     ],
     live: { label: "Play it", href: "https://kart-racer-3.vercel.app" },

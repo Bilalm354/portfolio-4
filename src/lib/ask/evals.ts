@@ -22,6 +22,8 @@ export const evalCases: EvalCase[] = [
   { question: "Any experience with data protection and privacy law?", expect: ["role-novuna-personal-finance-full-stack-software-engineer-2", "project-bin-day-h3"] },
   { question: "Has he worked on 3D or VR software?", expect: ["role-wren-kitchens", "about-0"] },
   { question: "What games has he made?", expect: ["project-kart-racer-3"] },
+  { question: "Has he built real-time multiplayer?", expect: ["project-kart-racer-3-h3", "project-kart-racer-3-summary"] },
+  { question: "How does the game stop people cheating on the leaderboard?", expect: ["project-kart-racer-3-h4", "project-kart-racer-3-h0"] },
   { question: "How does he test his code?", expect: ["project-kart-racer-3-h2", "skills-quality", "role-novuna-personal-finance-ui-developer-1", "about-1", "about-2"] },
   { question: "Does he use Playwright for end-to-end testing?", expect: ["project-kart-racer-3", "skills-quality"] },
   { question: "How does he keep bundle size small?", expect: ["project-kart-racer-3-h1", "project-kart-racer-3-summary"] },

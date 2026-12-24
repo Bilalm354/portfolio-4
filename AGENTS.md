@@ -48,7 +48,7 @@ Next.js 16 (App Router, `cacheComponents`, every page prerendered), React 19, Ty
 
 ### Ask (in-browser AI)
 
-Semantic search with no server. `npm run ask` embeds every content passage with a small open model, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build (`npm run build` runs `ask` first). The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`; currently 97% right answer first and 100% in the top 3, gated at 90% and 94% (`ASK_DEBUG=1 npm run ask` lists the questions whose first answer is wrong). When content changes, add or update eval questions, as passage ids come from the content. `/how-it-works` imports `public/ask/evals.json`, so run `npm run ask` before `npm run typecheck`.
+Semantic search with no server. `npm run ask` embeds every content passage with a small open model, runs the evals and writes `public/ask`, `public/models` and `public/ort`. Those folders are gitignored and rebuilt on every build (`npm run build` runs `ask` first). The build fails if the evals score below the thresholds in `src/lib/ask/evals.ts`; currently 93% right answer first and 98% in the top 3, gated at 90% and 94% (`ASK_DEBUG=1 npm run ask` lists the questions whose first answer is wrong). When content changes, add or update eval questions, as passage ids come from the content. `/how-it-works` imports `public/ask/evals.json`, so run `npm run ask` before `npm run typecheck`.
 
 ### Gallery (3D)
 
