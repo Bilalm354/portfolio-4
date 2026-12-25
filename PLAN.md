@@ -138,7 +138,7 @@ Content for the gallery lives in `src/content/experience.ts` (`stack`, `figures`
 | **Bin Day** | Texts UK households the night before bin day; live with real users across 13 councils | Next.js, Supabase (RLS), Python worker, GitHub Actions sync, accuracy watchdogs, **Gemini AI issue triage** | binday.org |
 | **PostGameClarity** | Garmin football analytics, local-first, with an AI coach brief | Next.js 16, IndexedDB, .fit parsing, ACWR/TRIMP, encrypted cookie sync | post-game-clarity-alpha.vercel.app |
 | **TwoWay** | Ranks meetup cities by combined flights + hotel for people in different countries | Next.js 16 cache components, SerpApi live fares with a 12 h shared cache, free-tier quota guardrails | long-distance-trip-planner.vercel.app |
-| AI Print Shop (?) | AI print-on-demand store | Next.js, OpenAI, Stripe, Printify, Neon | ai-print-shop.com (to confirm) |
+| AI Print Shop (?) | AI print-on-demand store | Next.js, Gemini (Vercel AI Gateway), Stripe, Printify, Supabase | ai-print-shop.com (to confirm) |
 | **Novuna: MyNPF app** | React Native / Expo app for 550k users, migrated from Java/Angular | RN, Expo, a11y in CI, 14 zero-downtime releases | words only |
 | **Novuna: lending platform** | Polling to EventBridge/SQS: 40% less DB load, no lost applications | AWS, Node microservices, GDPR retention, SME on 100+ incidents | words only |
 | **Wren Kitchens** | 3D/VR kitchen planner; WebSocket sync between web and Unity | C#, Unity, TypeScript, React | words only |

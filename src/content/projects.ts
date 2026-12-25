@@ -7,8 +7,8 @@ const allProjects: Project[] = [
     tagline: "A 3D kart racer in your phone's browser, with live races and a new track every day.",
     period: "2026",
     summary:
-      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race seven AI rivals, take on friends live by sharing a link, or set a time on a new track generated every day. Every kart, track, tree and sound is made in code, so the whole game is about 285 KB gzipped.",
-    result: "About 285 KB gzipped; every leaderboard run is re-simulated on the server",
+      "A low-poly arcade kart racer that runs in the browser on any phone or laptop. Drift to charge boosts, race seven AI rivals, take on friends live by sharing a link, or set a time on a new track generated every day. Every kart, track, tree and sound is made in code, so the whole game is about 265 KB gzipped.",
+    result: "About 265 KB gzipped; every leaderboard run is re-simulated on the server",
     stack: ["TypeScript", "three.js", "Vite", "Vercel Functions", "Cloudflare Durable Objects", "Neon Postgres", "Vitest", "Playwright"],
     highlights: [
       {
@@ -17,7 +17,7 @@ const allProjects: Project[] = [
       },
       {
         title: "130 lines instead of 1.2 MB",
-        body: "The first version used a 1.2 MB WebAssembly physics bundle that was seven times bigger than the rest of the game at the time. Karts on a flat track only need circles against walls, so I replaced it with a small custom collision module.",
+        body: "The first version used a physics engine (1.2 MB of gzipped WebAssembly) that was seven times bigger than the rest of the game at the time. Karts on a flat track only need circles against walls, so I replaced it with a small custom collision module.",
       },
       {
         title: "Tests that encode game feel",
@@ -124,7 +124,7 @@ const allProjects: Project[] = [
     period: "2024 – now",
     summary:
       "An AI print-on-demand store: customers describe an image, the app generates it and Printify prints and ships it.",
-    stack: ["Next.js", "TypeScript", "OpenAI API", "Stripe", "Printify", "Neon Postgres", "Playwright"],
+    stack: ["Next.js", "TypeScript", "Gemini (Vercel AI Gateway)", "Stripe", "Printify", "Supabase Postgres", "Playwright"],
     highlights: [],
     live: { label: "ai-print-shop.com", href: "https://ai-print-shop.com" },
     draft: true,
