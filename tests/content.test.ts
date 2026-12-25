@@ -29,7 +29,8 @@ describe("content", () => {
   });
 
   it("keeps drafts off the site", () => {
-    expect(getProject("ai-print-shop")).toBeUndefined();
+    expect(projects.filter((project) => project.draft)).toEqual([]);
+    expect(getProject("no-such-project")).toBeUndefined();
   });
 
   it("keeps cards short enough to scan", () => {

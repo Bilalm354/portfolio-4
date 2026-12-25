@@ -74,8 +74,8 @@ describe("gallery exhibits", () => {
     expect(transitionBetween(byId("work-0"), byId("work-1"))).toBe("walk");
     expect(transitionBetween(byId("work-1"), byId("work-2"))).toBe("fade");
     expect(transitionBetween(byId("project-kart-racer-3"), byId("project-bin-day"))).toBe("walk");
-    expect(transitionBetween(byId("project-bin-day"), byId("project-post-game-clarity"))).toBe("fade");
-    expect(transitionBetween(byId("project-post-game-clarity"), byId("project-twoway"))).toBe("walk");
+    expect(transitionBetween(byId("project-bin-day"), byId("project-post-game-clarity"))).toBe("walk");
+    expect(transitionBetween(byId("project-post-game-clarity"), byId("project-twoway"))).toBe("fade");
     expect(transitionBetween(byId("intro"), byId("ai"))).toBe("walk");
   });
 
