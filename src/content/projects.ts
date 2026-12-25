@@ -25,7 +25,7 @@ const allProjects: Project[] = [
       },
       {
         title: "Real-time multiplayer for up to four",
-        body: "Friends join a live race by link or code. Each room is a Cloudflare Durable Object that passes kart positions between phones, and if someone drops out, the AI drives their kart to the finish.",
+        body: "Friends join a live race by link or code. Each room is a Cloudflare Durable Object that passes kart positions between phones, and if someone drops out, their kart fades away and the race carries on.",
       },
       {
         title: "A leaderboard that checks your race",
@@ -123,11 +123,25 @@ const allProjects: Project[] = [
     tagline: "Describe a design, get it printed on a product.",
     period: "2024 – now",
     summary:
-      "An AI print-on-demand store: customers describe an image, the app generates it and Printify prints and ships it.",
+      "An online shop, built with one other developer, that turns a sentence into a printed product. Describe a design, see it on t-shirts, hoodies, mugs, posters and canvases, and pay with Stripe. Printify then prints and ships it. Prices show in pounds or dollars, depending on where you are.",
+    result: "A live shop: from a text prompt to a printed product",
     stack: ["Next.js", "TypeScript", "Gemini (Vercel AI Gateway)", "Stripe", "Printify", "Supabase Postgres", "Playwright"],
-    highlights: [],
-    live: { label: "ai-print-shop.com", href: "https://ai-print-shop.com" },
-    draft: true,
+    highlights: [
+      {
+        title: "Checks before it generates",
+        body: "A small Gemini model screens every prompt for brands, known characters and unsafe content before the image model runs. A blocked prompt gets a reason, and if the check itself fails, nothing is generated. Bot detection and request limits keep the AI bill under control.",
+      },
+      {
+        title: "Paid first, printed once",
+        body: "Only Stripe's payment webhook can send an order to the printer. It fetches the payment from Stripe again instead of trusting the message, and skips an order that has already been placed.",
+      },
+      {
+        title: "Prices worked out on the server",
+        body: "Each price comes from Printify's cost for that size and colour, plus shipping, tax and a live exchange rate. Checkout recalculates it and refuses a sale that would fall below a minimum profit.",
+      },
+    ],
+    live: { label: "Visit the shop", href: "https://www.ai-print-shop.com" },
+    source: { label: "Source", href: "https://github.com/bilal-and-haffi/ai-print-shop" },
   },
 ];
 

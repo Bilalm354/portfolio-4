@@ -58,6 +58,8 @@ const targets = {
       await page.waitForTimeout(6000);
     },
   },
+  // Wide enough for the example products to sit side by side.
+  "ai-print-shop": { url: "https://www.ai-print-shop.com", viewport: { width: 1600, height: 1000 } },
 };
 
 /** The site must never show a phone number, not even a placeholder one inside a screenshot. */
@@ -90,11 +92,11 @@ const browser = await chromium.launch({
   args,
 });
 try {
-  for (const [slug, { url, prepare }] of entries) {
+  for (const [slug, { url, prepare, viewport = { width: 1280, height: 800 } }] of entries) {
     // A desktop layout at 2× gives 2560 × 1600, sharp when the camera steps close on a high-density screen.
     const page = await browser.newPage({
-      viewport: { width: 1280, height: 800 },
-      deviceScaleFactor: 2,
+      viewport,
+      deviceScaleFactor: 2560 / viewport.width,
       colorScheme: "light",
     });
     await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
