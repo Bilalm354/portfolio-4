@@ -51,13 +51,11 @@ const targets = {
     },
   },
   twoway: {
-    url: "https://long-distance-trip-planner.vercel.app",
-    // Keep real people other than the owner out of the picture.
+    // The built-in demo trip, whose travellers are made up.
+    url: "https://long-distance-trip-planner.vercel.app/?t=Maya:MAN:underseat,Leo:DUB:underseat,Anna:RIX:underseat",
     prepare: async (page) => {
-      await page.fill('input[placeholder="Traveler 2"]', "Sam");
-      await page.waitForTimeout(800);
-      await page.evaluate(() => window.scrollTo(0, 735));
-      await page.waitForTimeout(1200);
+      // Let the map's planes finish flying.
+      await page.waitForTimeout(6000);
     },
   },
 };

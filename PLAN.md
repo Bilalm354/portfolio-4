@@ -191,7 +191,7 @@ Superseded by §11. Still true:
 - **Content follows the CV (14 December 2026):** the Google Doc "BilalMinhasCV" is the source of truth. Role "Full-Stack & Mobile Software Engineer", headline "I'm a software engineer who enjoys building useful, reliable apps" (no full stop; toned down: the owner wants a modest, friendly voice, not boastful), intro, experience (Wren now split into two roles), skills and education were rewritten from it, and a LinkedIn button was added. Claims not in the CV ("architected", "led", "40% less database load") were removed. When the CV changes, update `src/content/` to match. Never copy the phone number from it.
 - **Colours:** light mode is white `#ffffff` with navy ink `#0d1b3e` and a navy accent `#1a3470`. Dark mode is navy `#0b1733` with white text and white primary buttons. The 3D gallery is always light, with the navy accent. Tokens are at the top of `src/app/globals.css`.
 - **The gallery's nav link is hidden below 392 px wide** so the nav fits. The hero still links to it.
-- **Gallery screenshots** are committed WebPs from `npm run gallery:shots`. The script swaps the second TwoWay traveller's name for "Sam" and removes phone numbers. Re-run it when a project's look changes, and check the images before committing.
+- **Gallery screenshots** are committed WebPs from `npm run gallery:shots`. The script opens TwoWay's built-in demo trip (made-up travellers) and removes phone numbers. Re-run it when a project's look changes, and check the images before committing.
 
 ## 11. Next steps, in priority order (agreed 14 December 2026)
 

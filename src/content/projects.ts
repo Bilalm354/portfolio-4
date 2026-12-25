@@ -94,23 +94,27 @@ const allProjects: Project[] = [
   {
     slug: "twoway",
     name: "TwoWay",
-    tagline: "Plans meetups for people who live in different countries.",
+    tagline: "Finds the cheapest city to meet in when you live in different countries.",
     period: "2026",
     summary:
-      "Compares meetup cities by the real combined cost: every traveller's flights and bag fees plus one shared hotel. It lines up arrival times, warns about split-airport traps and links straight to the booking pages.",
+      "Compares meetup cities by the real combined cost: every traveller's flights and bag fees plus one shared hotel. An animated map shows everyone flying in, and each trip link shows its city and price when shared in a chat. It lines up arrival times, warns about split-airport traps and links straight to the booking pages.",
     result: "£0 to run: live fares from a free tier, cached for 12 hours",
-    stack: ["Next.js 16", "React 19", "TypeScript", "SerpApi (Google Flights)", "Vercel Runtime Cache", "Vitest"],
+    stack: ["Next.js 16", "React 19", "TypeScript", "SerpApi (Google Flights)", "Neon Postgres", "Vercel Runtime Cache", "Vitest", "Playwright"],
     highlights: [
       {
         title: "Free by design",
-        body: "Works with no API key from a hand-checked seasonal route graph. Live fares come from a free tier of 250 searches a month, so lookups are on demand, batched and cached for 12 hours across every visitor.",
+        body: "Works with no API key from a hand-checked seasonal route graph. Live fares come from a free tier of 250 searches a month, so lookups are on demand, cached for 12 hours across every visitor, and capped at 25 a day for the whole site.",
       },
       {
         title: "Pure, tested ranking",
-        body: "Ranking, the live-price overlay, the weekend price heatmap and the cost split are pure TypeScript, tested without a browser.",
+        body: "Ranking, the live-price overlay, the weekend price heatmap and the cost split are pure TypeScript, tested without a browser. The app's own How it works page runs the same code to explain why a city wins.",
+      },
+      {
+        title: "Fares that get better with use",
+        body: "Every live fare is saved as a route, dates, price and time, with nothing about the visitor. Later visitors see when a fare was last seen, and the heatmap uses it in place of an estimate.",
       },
     ],
-    live: { label: "Try it", href: "https://long-distance-trip-planner.vercel.app" },
+    live: { label: "Try it", href: "https://long-distance-trip-planner.vercel.app/?t=Maya:MAN:underseat,Leo:DUB:underseat,Anna:RIX:underseat" },
     source: { label: "Source", href: "https://github.com/bilalm354/long-distance-trip-planner" },
   },
   {
