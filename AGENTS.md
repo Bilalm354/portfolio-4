@@ -71,7 +71,8 @@ Modest, friendly and professional. Let the facts speak; no boasting or hype, whi
 - Keep it crisp and minimalist, with good contrast in light and dark mode. Check narrow phones (360 px) for horizontal overflow.
 - Before pushing, run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Use `NEXT_TELEMETRY_DISABLED=1`. If the network goes through a proxy, `npm run ask` needs `NODE_USE_ENV_PROXY=1`.
 - Show visual changes with screenshots (light and dark). Headless Chromium can render the gallery with `--enable-unsafe-swiftshader --use-angle=swiftshader`.
-- `main` deploys to production on Vercel (team `bilal-and-haffi`, project `bilal-minhas`); other branches get preview deploys, except `docs/*` (`vercel.json`), as every deploy counts towards the team's 100 a day, skipped builds included. Check the deploy after pushing.
+- `main` deploys to production on Vercel (team `bilal-and-haffi`, project `bilal-minhas`); other branches get preview deploys. Check the deploy after pushing.
+- Vercel's Hobby plan allows 100 deployments a day, shared by every project on the `bilal-and-haffi` team, and every push to a branch uses one. Once they are used up, nothing reaches production for up to 24 hours, so batch commits before pushing. `docs/*` and `dependabot/*` branches skip previews (`vercel.json`): rely on CI for them, and use another branch name for anything that needs a preview.
 - Before building anything large or token-heavy, ask the owner questions to pin down the design first, with a recommendation for each.
 - Record new decisions and leftover tasks in `PLAN.md`.
 
