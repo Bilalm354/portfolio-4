@@ -23,9 +23,8 @@ const targets = {
       const postcode = page.locator('input[placeholder*="SW1A"], input[name*="postcode" i], #postcode').first();
       await postcode.fill("N1C 4AG");
       await page.getByRole("button", { name: /^check$/i }).click();
-      await page.getByText(/instant setup/i).waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
+      await page.getByText(/automatic lookup/i).waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
       await page.waitForTimeout(1000);
-      await page.evaluate(() => window.scrollTo(0, 60));
     },
   },
   "post-game-clarity": {
