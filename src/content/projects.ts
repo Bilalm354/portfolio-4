@@ -1,5 +1,11 @@
 import type { Project } from "./types";
 
+/** Shown only if Bin Day can't be reached. The site reads the live count, see src/lib/council-count.ts. */
+export const BIN_DAY_COUNCILS = 14;
+
+export const binDayResult = (councils: number) =>
+  `Live across ${councils} UK councils with daily schedule syncs and accuracy watchdogs`;
+
 const allProjects: Project[] = [
   {
     slug: "kart-racer-3",
@@ -42,7 +48,7 @@ const allProjects: Project[] = [
     period: "2025 – now",
     summary:
       "Sign up with a postcode and Bin Day sends one short text the evening before collection, saying exactly which bins to put out. It covers councils that publish data in very different ways, checks its own accuracy every day, and uses AI to triage problems.",
-    result: "Live across 14 UK councils with daily schedule syncs and accuracy watchdogs",
+    result: binDayResult(BIN_DAY_COUNCILS),
     stack: ["Next.js", "TypeScript", "Supabase Postgres", "Drizzle", "Python", "GitHub Actions", "Vercel Cron", "Gemini API"],
     highlights: [
       {

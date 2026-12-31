@@ -6,6 +6,7 @@ import { projectImage, projects } from "@/content/projects";
 import { skills } from "@/content/skills";
 import type { Role } from "@/content/types";
 import Ask from "@/components/Ask";
+import { projectResult } from "@/lib/council-count";
 import { buildPersonJsonLd } from "@/lib/jsonld";
 import styles from "./home.module.css";
 
@@ -20,8 +21,9 @@ const companies = experience.reduce<{ company: string; roles: Role[] }[]>((group
 /** "Jun 2022 – now" from the oldest role's start and the newest role's end. */
 const span = (roles: Role[]) => `${roles.at(-1)!.period.split(" – ")[0]} – ${roles[0].period.split(" – ")[1]}`;
 
-export default function Home() {
+export default async function Home() {
   const personJsonLd = buildPersonJsonLd();
+  const cards = await Promise.all(projects.map(async (project) => ({ ...project, result: await projectResult(project) })));
 
   return (
     <>
@@ -113,7 +115,7 @@ export default function Home() {
           <p className="muted">Things I built in my own time. All of them are live.</p>
         </div>
         <ul className={styles.projectGrid}>
-          {projects.map((project) => (
+          {cards.map((project) => (
             <li key={project.slug} className={styles.projectCard}>
               <div className={styles.thumb}>
                 <Image

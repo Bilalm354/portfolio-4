@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { profile } from "@/content/profile";
 import { getProject, projects } from "@/content/projects";
+import { projectResult } from "@/lib/council-count";
 import { ogFonts } from "@/lib/og-fonts";
 
 export const alt = "Project case study";
@@ -53,6 +54,8 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
     );
   }
 
+  const result = await projectResult(project);
+
   return new ImageResponse(
     (
       <div
@@ -91,7 +94,7 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
           >
             {project.tagline}
           </div>
-          {project.result && (
+          {result && (
             <div
               style={{
                 display: "flex",
@@ -106,7 +109,7 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
                 color: "#0d1b3e",
               }}
             >
-              {project.result}
+              {result}
             </div>
           )}
         </div>
