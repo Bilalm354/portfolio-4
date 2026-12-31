@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { profile } from "@/content/profile";
 import { getProject, projects } from "@/content/projects";
-import { projectResult } from "@/lib/council-count";
+import { projectResult } from "@/lib/bin-day-stats";
 import { ogFonts } from "@/lib/og-fonts";
 
 export const alt = "Project case study";

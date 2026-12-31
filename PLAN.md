@@ -263,9 +263,11 @@ Reviewed the live site (`www.bilalminhas.com`), the 3D gallery (`/gallery`), and
 - **PR 2 (`feat/how-it-works-diagram-and-agent-workflow`, merged in #10 as `e91b7a5`, live):** Replace the clipped `/how-it-works` ASCII pipeline with a responsive HTML/CSS (or SVG) diagram, tidy mobile table wrapping, and build the deferred `"How I build with agents"` section (§11 item 4) linked from About.
 - **PR 3 (`feat/gallery-fixes-craft-and-mobile-ux`, merged in #11 as `1cc1e43`, live):** Fix cross-room raycasting through walls, split `<Suspense>` to stop Lobby pop-in, fix `Kitchen` and `Queue` plinth overhangs, widen `WORK_SPACING` to `9.5` and balance number-wall chips, fade on 180-degree opposite-wall turns, fix Ask drawer colliding with the caption, and fix Lobby framing (desktop sign/tab clearance and portrait doorway framing). Add quiet architectural craft (ceiling track lights with painted wall wash, crisp white inner mat on frames, tiered plinths, abstract animated bars on the MyNPF phone). Slim mobile caption (~80 px shorter), enlarge number-wall labels/chips for phones, and add a `"Step closer"` / `"Step back"` caption button for touch users.
 
-### Live council count (31 December 2026)
+### Live Bin Day numbers (31 December 2026)
 
-Bin Day's card and link preview image read the council count from `https://www.binday.org/api/stats` (cached for an hour) instead of a hand-edited number. If Bin Day can't be reached, the site shows `BIN_DAY_COUNCILS` from `src/content/projects.ts`.
+Bin Day's card and link preview image read the council and reminder counts from `https://www.binday.org/api/stats` (cached for an hour) instead of hand-edited numbers. If Bin Day can't be reached, the site shows `BIN_DAY_COUNCILS` from `src/content/projects.ts` and leaves the reminders out. The Bin Day screenshot leaves the council count out, so it can't go stale.
+
+`/linkedin` is the home page at its own address, so visits from LinkedIn posts are counted separately.
 
 ### Still open
 
