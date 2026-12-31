@@ -6,7 +6,7 @@ import { projectImage, projects } from "@/content/projects";
 import { skills } from "@/content/skills";
 import type { Role } from "@/content/types";
 import Ask from "@/components/Ask";
-import { projectResult } from "@/lib/council-count";
+import { projectResult } from "@/lib/bin-day-stats";
 import { buildPersonJsonLd } from "@/lib/jsonld";
 import styles from "./home.module.css";
 

@@ -1,10 +1,12 @@
 import type { Project } from "./types";
 
-/** Shown only if Bin Day can't be reached. The site reads the live count, see src/lib/council-count.ts. */
+/** Shown only if Bin Day can't be reached. The site reads the live count, see src/lib/bin-day-stats.ts. */
 export const BIN_DAY_COUNCILS = 14;
 
-export const binDayResult = (councils: number) =>
-  `Live across ${councils} UK councils with daily schedule syncs and accuracy watchdogs`;
+export const binDayResult = (councils: number, reminders?: number) =>
+  reminders
+    ? `Live across ${councils} UK councils, with ${reminders.toLocaleString("en-GB")} reminder texts sent and daily accuracy checks`
+    : `Live across ${councils} UK councils with daily accuracy checks`;
 
 const allProjects: Project[] = [
   {

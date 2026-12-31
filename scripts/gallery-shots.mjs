@@ -25,12 +25,19 @@ const targets = {
       await page.getByRole("button", { name: /^check$/i }).click();
       await page.getByText(/automatic lookup/i).waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
       await page.waitForTimeout(1000);
+      // The council count goes out of date, so leave it out. The card shows the live one.
+      await page.evaluate(() => {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          node.textContent = node.textContent.replace(/ ?Live across \d+ councils? so far\..*$/, "");
+        }
+      });
     },
   },
   "post-game-clarity": {
     url: "https://post-game-clarity-alpha.vercel.app",
     prepare: async (page) => {
-      await page.getByText(/sample football matches/i).click();
+      await page.getByRole("button", { name: /load sample football data/i }).click();
       await page.getByText(/Your Football Summary/i).waitFor({ state: "visible", timeout: 15_000 }).catch(() => {});
       await page.waitForTimeout(1500);
       const dismiss = page.getByRole("button", { name: /dismiss/i });

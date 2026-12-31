@@ -105,7 +105,7 @@ try {
     { width: 360, height: 780 },
     { width: 1280, height: 800 },
   ];
-  const routes = ["/", "/projects/kart-racer-3", "/projects/bin-day", "/how-it-works"];
+  const routes = ["/", "/linkedin", "/projects/kart-racer-3", "/projects/bin-day", "/how-it-works"];
 
   for (const viewport of viewports) {
     const context = await browser.newContext({ viewport, colorScheme: "light" });

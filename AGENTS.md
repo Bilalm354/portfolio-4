@@ -36,7 +36,8 @@ Next.js 16 (App Router, `cacheComponents`, every page prerendered), React 19, Ty
 | `src/app/gallery/` | The 3D gallery route |
 | `src/app/layout.tsx`, `globals.css` | Header, footer, fonts (Inter, Newsreader) and the colour tokens |
 | `src/app/opengraph-image.tsx`, `sitemap.ts`, `robots.ts` | Link preview image and SEO |
-| `src/lib/council-count.ts` | Reads Bin Day's live council count from `binday.org/api/stats`, refreshed hourly, for the home card and its link preview image. Falls back to `BIN_DAY_COUNCILS` in `projects.ts` |
+| `src/lib/bin-day-stats.ts` | Reads Bin Day's live council and reminder counts from `binday.org/api/stats`, refreshed hourly, for the home card and its link preview image. Falls back to `BIN_DAY_COUNCILS` in `projects.ts`, without a reminder count |
+| `src/app/linkedin/` | The home page again at `/linkedin`, for LinkedIn posts. Web Analytics counts visits by path (UTM tags need a paid plan) |
 | `src/components/Ask.tsx` | The Ask box, used on the home page and in the gallery (`action` prop adds "Show me") |
 | `src/lib/ask/` | Ask: `docs.ts` splits content into passages, `rank.ts` ranks them (vectors are centred on the mean passage vector, stored in the index), `embed.worker.ts` runs the model, `evals.ts` holds eval questions and thresholds |
 | `src/lib/gallery/` | Gallery logic with no 3D code: `exhibits.ts` lays out rooms, exhibits and camera paths from content, `decor.ts` places skylights, windows, plants and walking people, `look.ts` has stepping closer, `support.ts` decides whether the device can run it |
